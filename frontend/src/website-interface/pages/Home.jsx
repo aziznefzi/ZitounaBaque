@@ -6,10 +6,12 @@ import useTokens from '../../hocks/themeToken'
 
 import Brightness1Icon from '@mui/icons-material/Brightness1';
 import { useTheme } from '@mui/material/styles'
+import { useNavigate } from 'react-router-dom'
 
 export default function Home() {
 const {text, button, background} = useTokens()
 const theme = useTheme()
+const navigate = useNavigate()
   return (
     <Element id='Home'>
       <div
@@ -28,8 +30,8 @@ const theme = useTheme()
         <span>not Interest</span></h2>
         <p style={{color: text.muted}} className='max-w-4/5 sm:max-w-3/5 lg:max-w-full'>Zitouna Bank offers Sharia-compliant financial services built on transparency and Islamic values. Your prosperity, our mission — since 2010.</p>
         <div className='mt-6 flex flex-wrap mx'>
-          <button className='px-7 py-3 rounded-md w-fit transition-transform hover:-translate-y-0.5 bg-lime-700 hover:bg-lime-800' style={{}}>Open an Account</button>
-          <button className='px-7 py-3 rounded-md w-fit' >Sign In</button>
+          <button onClick={() => {navigate("/UserIterfase")}} className='px-7 py-3 rounded-md w-fit transition-transform hover:-translate-y-0.5 bg-lime-700 hover:bg-lime-800'>Open an Account</button>
+          <button onClick={() => {navigate("/signin")}} className='px-7 py-3 rounded-md w-fit' >Sign In</button>
         </div>
         </div>
       </div>

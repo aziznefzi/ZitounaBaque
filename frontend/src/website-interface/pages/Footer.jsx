@@ -1,7 +1,9 @@
 import React from 'react'
 import useTokens from '../../hocks/themeToken'
+import { Link } from 'react-scroll'
 
 export default function Footer() {
+
   const serviceLinks = ['Personal Banking', 'Business Banking', 'Digital Banking', 'Islamic Finance', 'Investment Solutions', 'Takaful Insurance']
   const aboutLinks = ['Our Story', 'Sharia Board', 'Governance', 'Investor Relations', 'Careers', 'Press Room']
   const {background, border, text, button} = useTokens()
@@ -12,7 +14,7 @@ export default function Footer() {
 
           {/* Brand */}
           <div>
-            <button onClick={() => navigate('landing')} className="flex items-center gap-2.5 mb-5 group">
+            <button onClick={() => navigate('')} className="flex items-center gap-2.5 mb-5 group">
               <div style={{background: button.primary}} className="w-9 h-9 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                   <path d="M12 2C8.5 2 6 4 6 8c0 2 1 4 3 5.5L7 22h10l-2-8.5C17 12 18 10 18 8c0-4-2.5-6-6-6z" fill="white" opacity="0.9"/>
@@ -80,13 +82,13 @@ export default function Footer() {
                 +216 71 200 200
               </li>
               <li className="pt-1">
-                <button
+                <Link
+                  to='Home' smooth={true}
                   style={{background: button.primary}}
-                  onClick={() => navigate('login')}
-                  className="px-5 py-2.5 bg-primary text-primary-foreground text-xs font-semibold rounded-xl hover:opacity-90 transition-opacity w-full"
+                  className="px-5 py-2.5 bg-primary cursor-pointer text-primary-foreground text-xs font-semibold rounded-xl hover:opacity-90 transition-opacity w-full"
                 >
                   Online Banking Login
-                </button>
+                </Link>
               </li>
             </ul>
           </div>
