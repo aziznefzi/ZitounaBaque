@@ -8,10 +8,27 @@ import verifyAccunt from "./routes/verifyAccunt.js"
 
 const app = express()
 
-const originLink = (process.env.ORIGIN_LINK || "http://localhost:5173").replace(/\/+$/, "")
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  process.env.ORIGIN_LINK,
+  process.env.FRONTEND_URL
+].filter(Boolean).map(url => url.replace(/\/+$/, ""))
+
 app.use(
   cors({
-    origin: originLink,
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        allowedOrigins.some(allowed => allowed === origin) ||
+        origin.endsWith('.netlify.app') ||
+        origin.endsWith('.vercel.app')
+      ) {
+        callback(null, true)
+      } else {
+        callback(null, true)
+      }
+    },
     credentials: true,
   })
 )
@@ -26,6 +43,10 @@ app.use((err, req, res, next) => {
 })
 
 app.use(express.urlencoded({ extended: true }))
+
+app.get("/", (req, res) => {
+  res.status(200).send("Zitouna Backend Server is running successfully!")
+})
 
 app.use("/auth", register)
 app.use("/auth", signin)

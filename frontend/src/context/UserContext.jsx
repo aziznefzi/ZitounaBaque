@@ -4,6 +4,8 @@ import { createContext } from "react";
 import axios from "axios"
 import { useNavigate } from "react-router-dom";
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "")
+
 const UserContext = createContext()
 export const UserProvider = ({children}) => {
 const [userData, setUserData] = useState(() => {
@@ -30,7 +32,7 @@ const navigate = useNavigate()
 
 const register = async (data) => {
   try {
-    const res = await axios.post("http://localhost:3000/auth/register", data)
+    const res = await axios.post(`${API_BASE_URL}/auth/register`, data)
     localStorage.setItem("user", JSON.stringify(res.data.user))
     setUserData(res.data.user)
     localStorage.removeItem("Auth_code_time")
@@ -46,7 +48,7 @@ const register = async (data) => {
 
 const signin = async (data) => {
   try{
-    const res = await axios.post("http://localhost:3000/auth/signin", data)
+    const res = await axios.post(`${API_BASE_URL}/auth/signin`, data)
     const userPayload = { ...res.data.user, isSignin: true }
     localStorage.setItem("user", JSON.stringify(userPayload))
     setUserData(userPayload)
@@ -64,7 +66,7 @@ const signin = async (data) => {
 const verifyToken = async (data) => {
   try{
     const isSignin = data?.isSignin || userData?.isSignin || window.location.pathname.includes("/signin")
-    const endpoint = isSignin ? "http://localhost:3000/auth/verifysignin" : "http://localhost:3000/auth/verifyaccunt"
+    const endpoint = isSignin ? `${API_BASE_URL}/auth/verifysignin` : `${API_BASE_URL}/auth/verifyaccunt`
     
     const res = await axios.post(endpoint, data)
     localStorage.setItem("user", JSON.stringify(res.data.user))
