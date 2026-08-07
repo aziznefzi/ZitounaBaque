@@ -6,6 +6,21 @@ import { useNavigate } from "react-router-dom";
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "")
 
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 35000,
+})
+
+const getErrorMessage = (err) => {
+  if (err.code === "ECONNABORTED" || err.message?.includes("timeout")) {
+    return "Server connection timed out. The server might be waking up. Please try again."
+  }
+  if (!err.response) {
+    return "Network error. Unable to connect to the backend server."
+  }
+  return err.response?.data?.message || err.message || "An unexpected error occurred"
+}
+
 const UserContext = createContext()
 export const UserProvider = ({children}) => {
 const [userData, setUserData] = useState(() => {
@@ -32,23 +47,23 @@ const navigate = useNavigate()
 
 const register = async (data) => {
   try {
-    const res = await axios.post(`${API_BASE_URL}/auth/register`, data)
+    const res = await api.post(`/auth/register`, data)
     localStorage.setItem("user", JSON.stringify(res.data.user))
     setUserData(res.data.user)
     localStorage.removeItem("Auth_code_time")
     setFormStep("auth")
     return res.data
   } catch (err) {
-    const msg = err.response?.data?.message || err.message || "Registration failed"
+    const msg = getErrorMessage(err)
     setAuthError(msg)
-    console.log(msg)
+    console.error("Register error:", msg, err)
     throw err
   }
 }
 
 const signin = async (data) => {
   try{
-    const res = await axios.post(`${API_BASE_URL}/auth/signin`, data)
+    const res = await api.post(`/auth/signin`, data)
     const userPayload = { ...res.data.user, isSignin: true }
     localStorage.setItem("user", JSON.stringify(userPayload))
     setUserData(userPayload)
@@ -56,9 +71,9 @@ const signin = async (data) => {
     setFormStep("auth")
     return res.data
   }catch(err){
-    const msg = err.response?.data?.message || err.message || "Signin failed"
+    const msg = getErrorMessage(err)
     setAuthError(msg)
-    console.log(msg)
+    console.error("Signin error:", msg, err)
     throw err
   }
 }
@@ -66,9 +81,9 @@ const signin = async (data) => {
 const verifyToken = async (data) => {
   try{
     const isSignin = data?.isSignin || userData?.isSignin || window.location.pathname.includes("/signin")
-    const endpoint = isSignin ? `${API_BASE_URL}/auth/verifysignin` : `${API_BASE_URL}/auth/verifyaccunt`
+    const endpoint = isSignin ? `/auth/verifysignin` : `/auth/verifyaccunt`
     
-    const res = await axios.post(endpoint, data)
+    const res = await api.post(endpoint, data)
     localStorage.setItem("user", JSON.stringify(res.data.user))
     setUserData(res.data.user)
     if (res.data.access_token) {
@@ -80,9 +95,9 @@ const verifyToken = async (data) => {
     localStorage.removeItem("Auth_code_time")
     return res.data
   }catch(err){
-    const msg = err.response?.data?.message || err.message || "Verification failed"
+    const msg = getErrorMessage(err)
     setAuthError(msg)
-    console.log(msg)
+    console.error("VerifyToken error:", msg, err)
     throw err
   }
 }

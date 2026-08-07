@@ -22,7 +22,8 @@ app.use(
         !origin ||
         allowedOrigins.some(allowed => allowed === origin) ||
         origin.endsWith('.netlify.app') ||
-        origin.endsWith('.vercel.app')
+        origin.endsWith('.vercel.app') ||
+        origin.includes('localhost')
       ) {
         callback(null, true)
       } else {
@@ -30,8 +31,11 @@ app.use(
       }
     },
     credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"]
   })
 )
+
 app.use(express.json())
 
 // Handle invalid JSON body syntax errors gracefully
@@ -46,6 +50,22 @@ app.use(express.urlencoded({ extended: true }))
 
 app.get("/", (req, res) => {
   res.status(200).send("Zitouna Backend Server is running successfully!")
+})
+
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    status: "ok",
+    message: "Zitouna Backend Server is healthy",
+    env: {
+      hasMongoUrl: Boolean(process.env.MONGOOSE_URL),
+      hasEmailUser: Boolean(process.env.EMAIL_USER),
+      hasEmailPass: Boolean(process.env.EMAIL_PASS),
+      emailPort: process.env.EMAIL_PORT || "465 (default)",
+      emailHost: process.env.EMAIL_HOST || "smtp.gmail.com (default)",
+      frontendUrl: process.env.FRONTEND_URL || "not set",
+      originLink: process.env.ORIGIN_LINK || "not set"
+    }
+  })
 })
 
 app.use("/auth", register)

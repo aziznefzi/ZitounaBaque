@@ -78,7 +78,7 @@ function buildVerificationEmailHtml({ firstname, lastname, code, hasLogo }) {
 function getTransporter() {
   const emailUser = process.env.EMAIL_USER
   const emailPass = process.env.EMAIL_PASS
-  const mailPort = Number(process.env.EMAIL_PORT) || 587
+  const mailPort = Number(process.env.EMAIL_PORT) || 465
   const isSecure = mailPort === 465
 
   if (!emailUser || !emailPass) {
@@ -89,10 +89,14 @@ function getTransporter() {
     host: process.env.EMAIL_HOST || "smtp.gmail.com",
     port: mailPort,
     secure: isSecure,
+    family: 4, // Force IPv4 to prevent 25s IPv6 DNS lookup delays
     auth: {
       user: emailUser,
       pass: emailPass,
     },
+    connectionTimeout: 8000,  // 8 seconds connection timeout
+    greetingTimeout: 8000,    // 8 seconds greeting timeout
+    socketTimeout: 10000,     // 10 seconds socket timeout
   })
 }
 
@@ -115,11 +119,14 @@ router.post("/register", async (req, res) => {
     const password = bodyData.password
     const agreeTerms = bodyData.agreeTerms ?? false
 
-    if (!firstname || !lastname || !email || !phone || !nationallD || !password) {
+    const phoneStr = String(phone || "").trim()
+    const nationalIdStr = String(nationallD || "").trim()
+
+    if (!firstname || !lastname || !email || !phoneStr || !nationalIdStr || !password) {
       return res.status(400).json({ message: "Missing required fields" })
     }
 
-    if (!isValidPhoneNumber(phone)) {
+    if (!isValidPhoneNumber(phoneStr)) {
       return res.status(400).json({ message: "Invalid phone number format" })
     }
 
@@ -135,7 +142,7 @@ router.post("/register", async (req, res) => {
     if(!agreeTerms) return res.status(400).json({message: "You cannot proceed with the login process unless you agree to our privacy policies."})
 
     const existingUser = await User.findOne({
-      $or: [{ email }, { nationallD }]
+      $or: [{ email }, { nationallD: nationalIdStr }]
     })
     if (existingUser) {
       if (existingUser.isVerified) {
@@ -156,15 +163,17 @@ router.post("/register", async (req, res) => {
       firstname,
       lastname,
       email,
-      phone,
+      phone: phoneStr,
       verifyCode: code,
       verifyCodeExpiresAt,
       verifyAttempts: 0,
       isVerified: false,
-      nationallD,
+      nationallD: nationalIdStr,
       password: hashingPassword,
       agreeTerms
     })
+
+    console.log(`[VERIFICATION CODE GENERATED] Email: ${email} | Code: ${code}`)
 
     try {
       const transporter = getTransporter()
@@ -188,20 +197,12 @@ router.post("/register", async (req, res) => {
           : []
       }
 
-      const info = await transporter.sendMail(mailOptions)
-      console.log('Nodemailer info:', { messageId: info.messageId, accepted: info.accepted, rejected: info.rejected, response: info.response })
-    } catch (mailErr) {
-      await User.deleteOne({ _id: data._id })
-      console.error("Nodemailer email send failure:", mailErr)
-
-      const isAuthError = mailErr?.code === "EAUTH" || /invalid login|badcredentials|535|authentication/i.test(mailErr?.message || "")
-      const friendlyMessage = isAuthError
-        ? "Email authentication failed. Please verify your Gmail credentials or use a valid app password."
-        : "Failed to send the verification email. Please try again."
-
-      return res.status(502).json({
-        message: friendlyMessage
-      })
+      // Send email asynchronously in background without blocking HTTP response
+      transporter.sendMail(mailOptions)
+        .then(info => console.log('Nodemailer background info:', { messageId: info.messageId, response: info.response }))
+        .catch(mailErr => console.error("Nodemailer background email send failure:", mailErr?.message || mailErr))
+    } catch (transporterErr) {
+      console.error("Nodemailer transporter initialization error:", transporterErr?.message || transporterErr)
     }
 
      // Auto-delete unverified user after 3 minutes if not verified

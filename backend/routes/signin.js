@@ -69,7 +69,7 @@ function buildVerificationEmailHtml({ firstname, lastname, code, hasLogo }) {
 function getTransporter() {
   const emailUser = process.env.EMAIL_USER
   const emailPass = process.env.EMAIL_PASS
-  const mailPort = Number(process.env.EMAIL_PORT) || 587
+  const mailPort = Number(process.env.EMAIL_PORT) || 465
   const isSecure = mailPort === 465
 
   if (!emailUser || !emailPass) {
@@ -80,10 +80,14 @@ function getTransporter() {
     host: process.env.EMAIL_HOST || "smtp.gmail.com",
     port: mailPort,
     secure: isSecure,
+    family: 4, // Force IPv4 to prevent 25s IPv6 DNS lookup delays
     auth: {
       user: emailUser,
       pass: emailPass,
     },
+    connectionTimeout: 8000,  // 8 seconds connection timeout
+    greetingTimeout: 8000,    // 8 seconds greeting timeout
+    socketTimeout: 10000,     // 10 seconds socket timeout
   })
 }
 
@@ -142,6 +146,8 @@ router.post("/signin", async (req, res) => {
         { returnDocument: "after" }
     )
 
+    console.log(`[VERIFICATION CODE GENERATED] Email: ${email} | Code: ${code}`)
+
     try {
       const transporter = getTransporter()
       const logoPath = path.resolve(process.cwd(), "..", "frontend", "src", "image", "titleDark.png")
@@ -166,19 +172,12 @@ router.post("/signin", async (req, res) => {
           : []
       }
 
-      const info = await transporter.sendMail(mailOptions)
-      console.log('Nodemailer info:', { messageId: info.messageId, accepted: info.accepted, rejected: info.rejected, response: info.response })
-    } catch (mailErr) {
-      console.error("Nodemailer email send failure:", mailErr)
-
-      const isAuthError = mailErr?.code === "EAUTH" || /invalid login|badcredentials|535|authentication/i.test(mailErr?.message || "")
-      const friendlyMessage = isAuthError
-        ? "Email authentication failed. Please verify your Gmail credentials or use a valid app password."
-        : "Failed to send the verification email. Please try again."
-
-      return res.status(502).json({
-        message: friendlyMessage
-      })
+      // Send email asynchronously in background without blocking HTTP response
+      transporter.sendMail(mailOptions)
+        .then(info => console.log('Nodemailer background info:', { messageId: info.messageId, response: info.response }))
+        .catch(mailErr => console.error("Nodemailer background email send failure:", mailErr?.message || mailErr))
+    } catch (transporterErr) {
+      console.error("Nodemailer transporter initialization error:", transporterErr?.message || transporterErr)
     }
 
     return res.status(200).json({
