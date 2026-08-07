@@ -9,7 +9,7 @@ import fs from "fs"
 import mongoose from "mongoose"
 import jwt from "jsonwebtoken"
 import Sessions from "../schema/sessions.js"
-import { isValidPhoneNumber } from "libphonenumber-js"
+import { isValidPhoneNumber, parsePhoneNumberFromString } from "libphonenumber-js"
 
 const router = express.Router()
 
@@ -120,9 +120,12 @@ router.post("/register", async (req, res) => {
       return res.status(400).json({ message: "Missing required fields" })
     }
 
-    if (!isValidPhoneNumber(phoneStr)) {
+    const parsedPhone = parsePhoneNumberFromString(phoneStr)
+    if (!parsedPhone || !parsedPhone.isValid()) {
       return res.status(400).json({ message: "Invalid phone number format" })
     }
+
+    const normalizedPhone = parsedPhone.number
 
     if (password.length < 8) {
       return res.status(400).json({ message: "Password must be at least 8 characters long" })
@@ -157,7 +160,7 @@ router.post("/register", async (req, res) => {
       firstname,
       lastname,
       email,
-      phone: phoneStr,
+      phone: normalizedPhone,
       verifyCode: code,
       verifyCodeExpiresAt,
       verifyAttempts: 0,
@@ -180,12 +183,16 @@ router.post("/register", async (req, res) => {
         html: buildVerificationEmailHtml({ firstname, lastname, code })
       }
 
-      // Send email asynchronously in background without blocking HTTP response
-      transporter.sendMail(mailOptions)
-        .then(info => console.log('Nodemailer background info:', { messageId: info.messageId, response: info.response }))
-        .catch(mailErr => console.error("Nodemailer background email send failure:", mailErr?.message || mailErr))
+      try {
+        const info = await transporter.sendMail(mailOptions)
+        console.log('Nodemailer email sent:', { messageId: info.messageId, response: info.response })
+      } catch (mailErr) {
+        console.error("Nodemailer email send failure:", mailErr)
+        return res.status(500).json({ message: "Failed to send verification email. Please try again later." })
+      }
     } catch (transporterErr) {
-      console.error("Nodemailer transporter initialization error:", transporterErr?.message || transporterErr)
+      console.error("Nodemailer transporter initialization error:", transporterErr)
+      return res.status(500).json({ message: "Failed to initialize email transport. Please check email configuration." })
     }
 
      // Auto-delete unverified user after 3 minutes if not verified

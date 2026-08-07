@@ -155,12 +155,16 @@ router.post("/signin", async (req, res) => {
         html: buildVerificationEmailHtml({ firstname, lastname, code })
       }
 
-      // Send email asynchronously in background without blocking HTTP response
-      transporter.sendMail(mailOptions)
-        .then(info => console.log('Nodemailer background info:', { messageId: info.messageId, response: info.response }))
-        .catch(mailErr => console.error("Nodemailer background email send failure:", mailErr?.message || mailErr))
+      try {
+        const info = await transporter.sendMail(mailOptions)
+        console.log('Nodemailer email sent:', { messageId: info.messageId, response: info.response })
+      } catch (mailErr) {
+        console.error("Nodemailer email send failure:", mailErr)
+        return res.status(500).json({ message: "Failed to send verification email. Please try again later." })
+      }
     } catch (transporterErr) {
-      console.error("Nodemailer transporter initialization error:", transporterErr?.message || transporterErr)
+      console.error("Nodemailer transporter initialization error:", transporterErr)
+      return res.status(500).json({ message: "Failed to initialize email transport. Please check email configuration." })
     }
 
     return res.status(200).json({
