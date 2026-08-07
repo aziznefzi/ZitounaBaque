@@ -5,6 +5,7 @@ import connectDb from "./db.js"
 import register from "./routes/regiter.js"
 import signin from "./routes/signin.js"
 import verifyAccunt from "./routes/verifyAccunt.js"
+import verifyEmail from "./routes/verifyEmail.js"
 
 const app = express()
 
@@ -57,13 +58,11 @@ app.get("/health", (req, res) => {
     status: "ok",
     message: "Zitouna Backend Server is healthy",
     env: {
-      hasMongoUrl: Boolean(process.env.MONGOOSE_URL),
-      hasEmailUser: Boolean(process.env.EMAIL_USER),
-      hasEmailPass: Boolean(process.env.EMAIL_PASS),
-      emailPort: process.env.EMAIL_PORT || "465 (default)",
-      emailHost: process.env.EMAIL_HOST || "smtp.gmail.com (default)",
-      frontendUrl: process.env.FRONTEND_URL || "not set",
-      originLink: process.env.ORIGIN_LINK || "not set"
+      hasMongoUrl:      Boolean(process.env.MONGOOSE_URL),
+      hasSendGridKey:   Boolean(process.env.SENDGRID_API_KEY),
+      emailFromAddress: process.env.EMAIL_FROM_ADDRESS || "noreply@banquezitouna.com (default)",
+      frontendUrl:      process.env.FRONTEND_URL || "not set",
+      originLink:       process.env.ORIGIN_LINK  || "not set"
     }
   })
 })
@@ -71,6 +70,7 @@ app.get("/health", (req, res) => {
 app.use("/auth", register)
 app.use("/auth", signin)
 app.use("/auth", verifyAccunt)
+app.use("/api", verifyEmail)
 
 
 

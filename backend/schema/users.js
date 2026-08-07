@@ -49,10 +49,15 @@ const userScheme = new mongoose.Schema({
       type: Boolean,
       default: false
     },
-    agreeTerms:{
+    agreeTerms: {
       type: Boolean,
       required: false,
-      default: false 
+      default: false
+    },
+    // JWT token embedded in the verification email link (10 min expiry)
+    emailVerificationToken: {
+      type: String,
+      required: false,
     }
 })
 
