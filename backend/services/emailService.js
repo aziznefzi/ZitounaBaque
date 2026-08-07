@@ -1,19 +1,31 @@
 /**
  * emailService.js
  *
- * Centralized Nodemailer email service for Banque Zitouna.
+ * Dual-mode email service for Banque Zitouna:
  *
- * Production-ready features:
+ *   1. If SENDGRID_API_KEY is set → uses SendGrid HTTP API (works on Render/cloud)
+ *   2. Otherwise → uses Nodemailer SMTP (works on localhost)
+ *
+ * Production-ready:
  *  - Fire-and-forget: NEVER blocks the caller, NEVER throws
- *  - IPv4 forced: avoids 25-second IPv6 DNS lookup delays
- *  - Tight timeouts: fails fast instead of hanging
- *  - Transporter reuse: one instance per process (no reconnect overhead)
  *  - Full error logging without server crash
  */
 
 import nodemailer from "nodemailer"
 
-// ─── Transporter (singleton) ───────────────────────────────────────────────────
+// ─── Dynamic import for SendGrid (only loaded when needed) ─────────────────
+let sgMail = null
+
+async function getSendGrid() {
+  if (!sgMail) {
+    const sg = await import("@sendgrid/mail")
+    sgMail = sg.default
+    sgMail.setApiKey(process.env.SENDGRID_API_KEY)
+  }
+  return sgMail
+}
+
+// ─── Nodemailer transporter (singleton) ─────────────────────────────────────
 let _transporter = null
 
 function getTransporter() {
@@ -34,25 +46,17 @@ function getTransporter() {
     host:    process.env.EMAIL_HOST || "smtp.gmail.com",
     port:    mailPort,
     secure:  isSecure,
-    family:  4,          // Force IPv4 — prevents 25s IPv6 DNS timeout on Windows/some Linux
-    auth: {
-      user: emailUser,
-      pass: emailPass,   // Use a Gmail App Password, NOT your regular Gmail password
-    },
-    connectionTimeout: 8000,   // 8s — fail fast if Gmail SMTP unreachable
-    greetingTimeout:   8000,   // 8s
-    socketTimeout:     10000,  // 10s — max time waiting for a response
+    family:  4,
+    auth: { user: emailUser, pass: emailPass },
+    connectionTimeout: 8000,
+    greetingTimeout:   8000,
+    socketTimeout:     10000,
   })
 
   return _transporter
 }
 
-// ─── HTML Template ────────────────────────────────────────────────────────────
-/**
- * Builds the Banque Zitouna branded HTML email body.
- * @param {{ firstname: string, lastname: string, code: string }} params
- * @returns {string}
- */
+// ─── HTML Template ──────────────────────────────────────────────────────────
 function buildVerificationEmailHtml({ firstname, lastname, code }) {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -124,32 +128,47 @@ function buildVerificationEmailHtml({ firstname, lastname, code }) {
 </html>`
 }
 
-// ─── Public API ───────────────────────────────────────────────────────────────
-/**
- * Sends a verification email via Nodemailer (Gmail SMTP).
- *
- * FIRE-AND-FORGET contract:
- *   - Do NOT await this from the caller.
- *   - All errors are caught internally and only logged.
- *   - The HTTP response is NEVER blocked or crashed by this function.
- *
- * @param {string} to - Recipient email address
- * @param {{ firstname: string, lastname: string, code: string }} payload
- * @returns {Promise<void>}
- */
-export async function sendVerificationEmail(to, { firstname, lastname, code }) {
-  const emailUser = process.env.EMAIL_USER
+// ─── Send via SendGrid (HTTP API — works on Render) ─────────────────────────
+async function sendViaSendGrid(to, { firstname, lastname, code }) {
+  const sg = await getSendGrid()
+  const fromAddress = process.env.EMAIL_FROM_ADDRESS || process.env.EMAIL_USER
 
-  const mailOptions = {
+  const [response] = await sg.send({
+    to,
+    from:    { email: fromAddress, name: "Banque Zitouna" },
+    replyTo: fromAddress,
+    subject: "Banque Zitouna — Account Verification",
+    text: [
+      `Hello ${firstname} ${lastname},`,
+      "",
+      "Thank you for registering with Banque Zitouna.",
+      `Your verification code is: ${code}`,
+      "This code is valid for 3 minutes only.",
+      "",
+      "If you did not request this code, please ignore this email.",
+      "",
+      "Best regards,",
+      "Banque Zitouna Team",
+    ].join("\n"),
+    html: buildVerificationEmailHtml({ firstname, lastname, code }),
+  })
+
+  console.log(`[EmailService] SendGrid → ${to} | Status: ${response.statusCode}`)
+}
+
+// ─── Send via Nodemailer (SMTP — works on localhost) ────────────────────────
+async function sendViaNodemailer(to, { firstname, lastname, code }) {
+  const transporter = getTransporter()
+  const emailUser   = process.env.EMAIL_USER
+
+  const info = await transporter.sendMail({
     from:    `"Banque Zitouna" <${emailUser}>`,
     to,
     replyTo: emailUser,
-    // No code in subject — numeric codes in subjects trigger spam filters
     subject: "Banque Zitouna — Account Verification",
     headers: {
-      "X-Priority":    "1",                       // High priority
-      "X-Mailer":      "Banque Zitouna Platform",  // Branded mailer ID
-      "Precedence":    "bulk",
+      "X-Priority": "1",
+      "X-Mailer":   "Banque Zitouna Platform",
     },
     text: [
       `Hello ${firstname} ${lastname},`,
@@ -164,22 +183,34 @@ export async function sendVerificationEmail(to, { firstname, lastname, code }) {
       "Banque Zitouna Team",
     ].join("\n"),
     html: buildVerificationEmailHtml({ firstname, lastname, code }),
-  }
+  })
+
+  console.log(`[EmailService] Nodemailer → ${to} | MessageId: ${info.messageId}`)
+}
+
+// ─── Public API ─────────────────────────────────────────────────────────────
+/**
+ * Sends a verification email.
+ *
+ * Automatically picks the right transport:
+ *   - SENDGRID_API_KEY set → SendGrid HTTP API (cloud/Render)
+ *   - Otherwise → Nodemailer SMTP (localhost)
+ *
+ * FIRE-AND-FORGET: never blocks, never throws, never crashes.
+ */
+export async function sendVerificationEmail(to, { firstname, lastname, code }) {
+  const useSendGrid = Boolean(process.env.SENDGRID_API_KEY)
 
   try {
-    const transporter = getTransporter()
-    const info = await transporter.sendMail(mailOptions)
-    console.log(`[EmailService] Email sent to ${to} | MessageId: ${info.messageId}`)
+    if (useSendGrid) {
+      await sendViaSendGrid(to, { firstname, lastname, code })
+    } else {
+      await sendViaNodemailer(to, { firstname, lastname, code })
+    }
   } catch (err) {
-    // Log the most useful diagnostic fields — never rethrow
-    console.error("[EmailService] Failed to send email:", {
-      to,
-      message:      err?.message,
-      code:         err?.code,          // e.g. ECONNREFUSED, ETIMEDOUT
-      response:     err?.response,      // SMTP server response string
-      responseCode: err?.responseCode,  // SMTP response code (e.g. 535)
-      rejected:     err?.rejected,      // rejected addresses
-    })
-    // Intentionally NOT re-throwing — the caller must not be affected
+    const provider = useSendGrid ? "SendGrid" : "Nodemailer"
+    const detail = err?.response?.body?.errors?.[0]?.message || err?.message || "Unknown error"
+    console.error(`[EmailService] ${provider} FAILED → ${to} | Error: ${detail}`)
+    // Intentionally NOT re-throwing — caller must not be affected
   }
 }
