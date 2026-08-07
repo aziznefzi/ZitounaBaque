@@ -39,7 +39,10 @@ const userScheme = new mongoose.Schema({
     verifyCodeExpiresAt: {
      type: Date,
      required: false,
-     index: { expires: 0 }
+     // ⚠️ DO NOT add `index: { expires: 0 }` here.
+     // A MongoDB TTL index deletes the ENTIRE document after the date,
+     // regardless of isVerified — causing verified accounts to be deleted.
+     // Cleanup is handled by the setTimeout in regiter.js which checks isVerified first.
     },
     verifyAttempts: {
       type: Number,
