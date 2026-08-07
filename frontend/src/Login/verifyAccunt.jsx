@@ -46,6 +46,17 @@ export default function VerifyAccunt() {
   const navigate = useNavigate()
   const resendCooldown = 0
 
+  const activeUser = userData || (() => {
+    try {
+      const saved = localStorage.getItem("user")
+      return saved ? JSON.parse(saved) : null
+    } catch {
+      return null
+    }
+  })()
+
+  const displayEmail = activeUser?.email || activeUser?.user?.email || activeUser?.emailAddress || "your email"
+
   const handleExpire = () => {
     setFormStep("form")
     navigate("/signin")
@@ -102,10 +113,10 @@ export default function VerifyAccunt() {
     setLoading(true)
     try{
       const data = {
-        userId: userData?.id || userData?._id || userData?.user?.id || userData?.user?._id,
+        userId: activeUser?.id || activeUser?._id || activeUser?.user?.id || activeUser?.user?._id,
         code: enteredCode,
         diviseId: diviceID,
-        isSignin: window.location.pathname.includes('/signin') || userData?.isSignin
+        isSignin: window.location.pathname.includes('/signin') || activeUser?.isSignin
       }
       await verifyToken(data)
     }catch(err){
@@ -151,7 +162,7 @@ export default function VerifyAccunt() {
                 </h1>
                 <p className="text-muted-foreground text-sm leading-relaxed">
                   We sent a 6-digit verification code to{' '}
-                  <span className="font-semibold text-foreground">{userData?.user?.email || userData?.email || "your email"}</span>
+                  <span className="font-semibold text-foreground">{displayEmail}</span>
                 </p>
               </div>
 
