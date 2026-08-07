@@ -9,7 +9,7 @@ import fs from "fs"
 import mongoose from "mongoose"
 import jwt from "jsonwebtoken"
 import Sessions from "../schema/sessions.js"
-import { isValidPhoneNumber, parsePhoneNumberFromString } from "libphonenumber-js"
+import { parsePhoneNumberFromString } from "libphonenumber-js"
 
 const router = express.Router()
 
@@ -183,15 +183,22 @@ router.post("/register", async (req, res) => {
         html: buildVerificationEmailHtml({ firstname, lastname, code })
       }
 
+      console.log('Sending verification email', { to: email, subject: mailOptions.subject })
       try {
         const info = await transporter.sendMail(mailOptions)
         console.log('Nodemailer email sent:', { messageId: info.messageId, response: info.response })
       } catch (mailErr) {
-        console.error("Nodemailer email send failure:", mailErr)
+        console.error("Nodemailer email send failure:", {
+          message: mailErr?.message,
+          response: mailErr?.response,
+          code: mailErr?.code,
+          rejected: mailErr?.rejected,
+          responseCode: mailErr?.responseCode,
+        })
         return res.status(500).json({ message: "Failed to send verification email. Please try again later." })
       }
     } catch (transporterErr) {
-      console.error("Nodemailer transporter initialization error:", transporterErr)
+      console.error("Nodemailer transporter initialization or verification error:", transporterErr)
       return res.status(500).json({ message: "Failed to initialize email transport. Please check email configuration." })
     }
 
