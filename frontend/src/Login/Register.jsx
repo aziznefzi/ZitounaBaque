@@ -212,14 +212,6 @@ const resendCooldown = 0
             </div>
           )}
 
-          {/* Demo hint */}
-          {Formstep === "form" && (
-           <div className="mb-6 px-4 py-3 rounded-xl bg-primary/10 border border-primary/25 text-xs text-muted-foreground">
-            <span className="font-semibold text-primary">Demo —</span>{' '}
-            Admin: <code className="bg-card/80 px-1 py-0.5 rounded border border-border">admin@zitouna.tn</code>
-            {' · '}User: any other email · password: anything
-          </div>
-          )}
           {AuthError && (
             <div className="mb-5 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
               {AuthError}

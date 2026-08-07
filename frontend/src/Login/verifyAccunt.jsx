@@ -32,9 +32,9 @@ function TimerCountdown({ onExpire }) {
   const second = time % 60;
 
   return (
-    <span className="font-semibold text-primary">
-      Time remaining {minute}:{second.toString().padStart(2, "0")}
-    </span>
+    <p className="font-semibold text-primary">
+      Time remaining <span className={` ${minute < 1 ? "text-red-800" : ""}`}>{minute}:{second.toString().padStart(2, "0")}</span>
+    </p>
   );
 }
 
