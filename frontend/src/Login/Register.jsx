@@ -16,11 +16,11 @@ const [loading, setLoading] = useState(false)
 const {register, userData, setAuthError, AuthError, setUserData, Formstep ,setFormStep, token} = dotUser()
 
 const [form, setForm] = useState({
-  firstName: '',
-  lastName: '',
+  firstname: '',
+  lastname: '',
   email: '',
   phone: '',
-  cin: '',
+  nationallD: '',
   password: '',
   agreeTerms: false,
 })
