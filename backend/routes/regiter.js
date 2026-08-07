@@ -16,15 +16,7 @@ const router = express.Router()
 /**
  * Generate a modern professional HTML email template for Banque Zitouna verification
  */
-function buildVerificationEmailHtml({ firstname, lastname, code, hasLogo }) {
-  const logoHeader = hasLogo
-    ? `<div style="text-align: center; padding: 24px 16px; background-color: #0f382c; border-radius: 8px 8px 0 0;">
-        <img src="cid:zitounaLogo" alt="Banque Zitouna" style="max-height: 50px; width: auto; display: inline-block; border: 0;" />
-       </div>`
-    : `<div style="text-align: center; padding: 20px; background-color: #0f382c; border-radius: 8px 8px 0 0;">
-        <h2 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: bold;">Banque Zitouna</h2>
-       </div>`
-
+function buildVerificationEmailHtml({ firstname, lastname, code }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -37,7 +29,9 @@ function buildVerificationEmailHtml({ firstname, lastname, code, hasLogo }) {
       <td align="center">
         <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 560px; background-color: #ffffff; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
           
-          ${logoHeader}
+          <div style="text-align: center; padding: 24px 16px; background-color: #0f382c; border-radius: 8px 8px 0 0;">
+            <h2 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: bold; letter-spacing: 1px;">Banque Zitouna</h2>
+          </div>
 
           <tr>
             <td style="padding: 32px 28px; color: #2d3748; line-height: 1.6; font-size: 15px;">
@@ -177,24 +171,13 @@ router.post("/register", async (req, res) => {
 
     try {
       const transporter = getTransporter()
-      const logoPath = path.resolve(process.cwd(), "..", "frontend", "src", "image", "titleDark.png")
-      const hasLogo = fs.existsSync(logoPath)
 
       const mailOptions = {
         from: `"Banque Zitouna" <${process.env.EMAIL_USER}>`,
         to: email,
         subject: `Banque Zitouna Code: ${code}`,
         text: `Hello ${firstname} ${lastname},\n\nThank you for registering with Banque Zitouna.\nYour verification code is: ${code}\nThis code is valid for 3 minutes only.\n\nBest regards,\nBanque Zitouna Team`,
-        html: buildVerificationEmailHtml({ firstname, lastname, code, hasLogo }),
-        attachments: hasLogo
-          ? [
-              {
-                filename: "titleDark.png",
-                path: logoPath,
-                cid: "zitounaLogo"
-              }
-            ]
-          : []
+        html: buildVerificationEmailHtml({ firstname, lastname, code })
       }
 
       // Send email asynchronously in background without blocking HTTP response
