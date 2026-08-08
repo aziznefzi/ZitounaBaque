@@ -32,7 +32,12 @@ function App() {
 
 
   const LoginPageAuth = ({children}) => {
-   if(token) return <Navigate to="/UserIterfase" replace />
+   if(token) return <Navigate to="/" replace />
+    return children;
+  }
+
+  const UserInterfaceAccess = ({children}) => {
+   if(!token || !userData) return <Navigate to="/signin" replace />
     return children;
   }
   useEffect(() => {
@@ -88,7 +93,11 @@ useEffect(() => {
               <Route path='/signin' element={<LoginPageAuth>
                 <Signin />
               </LoginPageAuth>} />
-              <Route path="/UserIterfase" element={<User_iterfase/>}></Route>
+              <Route path="/UserIterfase" element={
+                <UserInterfaceAccess>
+                    <User_iterfase/>
+                </UserInterfaceAccess>
+              }></Route>
           </Routes>
       </ThemeProvider>
     </div>

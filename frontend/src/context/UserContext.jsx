@@ -168,8 +168,6 @@ const switchAccount = async (sessionId, password) => {
     if (res.data.accessToken) {
       localStorage.setItem("user", JSON.stringify(res.data.user))
       setUserData(res.data.user)
-      localStorage.setItem("token", res.data.accessToken)
-      setToken(res.data.accessToken)
       navigate("/UserIterfase")
       setFormStep("form")
     }
