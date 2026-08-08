@@ -191,7 +191,7 @@ const verifySwitchOtp = async (userId, sessionId, code) => {
         "X-Device-Id": diviceID
       }
     })
-
+    
     if (res.data.accessToken) {
       localStorage.setItem("user", JSON.stringify(res.data.user))
       setUserData(res.data.user)
