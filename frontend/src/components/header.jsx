@@ -21,7 +21,7 @@ const {background, border, text, button} = useTokens()
 const navigate = useNavigate()
 const location = useLocation()
 const [BBtnState, setBBtnState] = useState("signin")
-const {userData, token, setUserData, logout, setAuthError, setFormStep} = dotUser()
+const {userData, token, setUserData, logout, setAuthError, setFormStep, sossionsUser} = dotUser()
 const [menuOpen, setMenuOpen] = useState(false)
 
 const isAuthPage = location.pathname === "/signin" || location.pathname === "/register"
@@ -83,7 +83,8 @@ useEffect(() => setMenuOpen(false), [location.pathname])
               <button
                 onClick={() => {
                   navigate("/signin");
-                  setFormStep("form");
+                  const initialStep = (sossionsUser && sossionsUser.length > 0) ? "switchAccunt" : "form";
+                  setFormStep(initialStep);
                   setBBtnState("signin");
                   setUserData(null);
                   setAuthError(null);
@@ -164,7 +165,8 @@ useEffect(() => setMenuOpen(false), [location.pathname])
             <button
               onClick={() => {
                 navigate("/signin");
-                setFormStep("form");
+                const initialStep = (sossionsUser && sossionsUser.length > 0) ? "switchAccunt" : "form";
+                setFormStep(initialStep);
                 setBBtnState("signin");
                 setUserData(null);
                 setAuthError(null);

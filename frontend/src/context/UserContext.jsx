@@ -42,7 +42,48 @@ const [userData, setUserData] = useState(() => {
 
 const [token, setToken] = useState(() => localStorage.getItem("token") || null)
 const [AuthError, setAuthError] = useState()
-const [Formstep, setFormStep] = useState(() => localStorage.getItem("form_step") || "form")
+const [sossionsUser, setSossionsUser] = useState(() => {
+  try {
+    const saved = localStorage.getItem("sossionsUser")
+    return saved ? JSON.parse(saved) : []
+  } catch {
+    return []
+  }
+})
+
+const [Formstep, setFormStep] = useState(() => {
+  const savedStep = localStorage.getItem("form_step")
+  if (savedStep) return savedStep
+  try {
+    const savedSessions = localStorage.getItem("sossionsUser")
+    if (savedSessions && JSON.parse(savedSessions).length > 0) {
+      return "switchAccunt"
+    }
+  } catch (e) {}
+  return "form"
+})
+
+useEffect(() => {
+  const fetchSavedAccounts = async () => {
+    try {
+      const res = await api.get(`/auth/savedaccunts`, {
+        headers: {
+          "X-Device-Id": diviceID
+        }
+      })
+      const accounts = res?.data?.data ?? []
+      setSossionsUser(accounts)
+      localStorage.setItem("sossionsUser", JSON.stringify(accounts))
+    } catch (err) {
+      console.error("Error fetching saved accounts:", err)
+    }
+  }
+
+  if (diviceID) {
+    fetchSavedAccounts()
+  }
+}, [diviceID])
+
 const navigate = useNavigate()
 
 const register = async (data) => {
@@ -102,16 +143,104 @@ const verifyToken = async (data) => {
   }
 }
 
+const switchAccount = async (sessionId, password) => {
+  try {
+    const res = await api.post(`/auth/savedaccunts`, {
+      sessions: sessionId,
+      password
+    }, {
+      headers: {
+        "X-Device-Id": diviceID
+      }
+    })
+
+    // Password required (no active session)
+    if (res.data && res.data.passwordRequired) {
+      return res.data
+    }
+
+    // OTP required after password/SSO verification
+    if (res.data && res.data.otpRequired) {
+      return res.data
+    }
+
+    // Direct login (should not happen anymore, but keep as fallback)
+    if (res.data.accessToken) {
+      localStorage.setItem("user", JSON.stringify(res.data.user))
+      setUserData(res.data.user)
+      localStorage.setItem("token", res.data.accessToken)
+      setToken(res.data.accessToken)
+      navigate("/UserIterfase")
+      setFormStep("form")
+    }
+    setAuthError(null)
+    return res.data
+  } catch (err) {
+    const msg = getErrorMessage(err)
+    setAuthError(msg)
+    throw err
+  }
+}
+
+const verifySwitchOtp = async (userId, sessionId, code) => {
+  try {
+    const res = await api.post(`/auth/verifyswitchaccunt`, {
+      userId,
+      sessionId,
+      code
+    }, {
+      headers: {
+        "X-Device-Id": diviceID
+      }
+    })
+
+    if (res.data.accessToken) {
+      localStorage.setItem("user", JSON.stringify(res.data.user))
+      setUserData(res.data.user)
+      localStorage.setItem("token", res.data.accessToken)
+      setToken(res.data.accessToken)
+      navigate("/UserIterfase")
+      setFormStep("form")
+    }
+    setAuthError(null)
+    return res.data
+  } catch (err) {
+    const msg = getErrorMessage(err)
+    setAuthError(msg)
+    throw err
+  }
+}
+
+const deleteSavedSession = async (sessionId) => {
+  try {
+    await api.delete(`/auth/logout/users/${sessionId}`, {
+      headers: {
+        "X-Device-Id": diviceID
+      }
+    })
+
+    const updated = sossionsUser.filter(session => session._id !== sessionId)
+    setSossionsUser(updated)
+    localStorage.setItem("sossionsUser", JSON.stringify(updated))
+  } catch (err) {
+    console.error("Failed to delete saved session:", err)
+    throw err
+  }
+}
+
 const logout = () => {
     navigate("/signin")
     localStorage.removeItem("token")
     localStorage.removeItem("user")
+    const initialStep = (sossionsUser && sossionsUser.length > 0) ? "switchAccunt" : "form";
+    localStorage.setItem("form_step", initialStep);
+    setFormStep(initialStep);
     setUserData(null)
     setToken(null)
 }
 
     return(
-      <UserContext.Provider value={{register, signin, userData, setUserData, diviceID, verifyToken, setDiviseID, Formstep, setFormStep, token, setToken, logout, AuthError, setAuthError}}>
+      <UserContext.Provider value={{register, signin, userData, setUserData, diviceID, verifyToken, setDiviseID, Formstep, setFormStep, token, setToken, logout, AuthError, setAuthError, sossionsUser, setSossionsUser, switchAccount, verifySwitchOtp, deleteSavedSession}}>
         {children}
       </UserContext.Provider>
     )

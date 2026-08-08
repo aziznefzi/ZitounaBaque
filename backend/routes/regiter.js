@@ -34,7 +34,6 @@ router.post("/register", async (req, res) => {
     const nationallD = bodyData.nationallD || bodyData.nationalID || bodyData.cin || bodyData.nationalld
     const password   = bodyData.password
     const agreeTerms = bodyData.agreeTerms ?? false
-
     const phoneStr      = String(phone     || "").trim()
     const nationalIdStr = String(nationallD || "").trim()
 

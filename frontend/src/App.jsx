@@ -15,7 +15,7 @@ import useTokens from './hocks/themeToken'
 function App() {
   const { mode, theme } = dotTheme()
   const { background, text, border } = useTokens()
-  const { userData, token, setFormStep, setTime, setDiviseID, diviceID} = dotUser()
+  const { userData, token, setFormStep, Formstep, setTime, setDiviseID, diviceID} = dotUser()
   const navigate = useNavigate()
   useEffect(() => {
     localStorage.setItem('mode', mode)
@@ -42,6 +42,10 @@ function App() {
     console.log('Token:', token)
 }, [token])
 
+useEffect(() => {
+  console.log("Formstep", Formstep)
+}, [Formstep])
+
   useEffect(() => {
     try {
       const storedId = localStorage.getItem("deviceID")
@@ -51,13 +55,20 @@ function App() {
         return
       }
 
-      const generatedId = crypto.randomUUID()
+      const generatedId = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+        ? crypto.randomUUID()
+        : "dev-" + Math.random().toString(36).substring(2, 11) + "-" + Date.now().toString(36);
+
       localStorage.setItem("deviceID", generatedId)
       setDiviseID(generatedId)
     } catch (error) {
       console.error("Failed to initialize device ID", error)
     }
   }, [diviceID])
+
+   useEffect(() => {
+    console.log("diviceID", diviceID)
+   }, [diviceID])
 
   return (
     <div

@@ -8,6 +8,7 @@ import VerifyAccunt from './verifyAccunt'
 import PhoneInputPkg from 'react-phone-input-2'
 import 'react-phone-input-2/lib/style.css'
 import { isValidPhoneNumber } from 'libphonenumber-js'
+import SwitchAccunt from './switchAccunt'
 
 const PhoneInput = PhoneInputPkg.default || PhoneInputPkg
 
@@ -218,10 +219,12 @@ const resendCooldown = 0
             </div>
           )}
 
-          {Formstep === 'auth' ? (
+          {Formstep === 'auth' && (
             <VerifyAccunt />
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+          )}
+
+          {Formstep === "form" && (
+           <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1.5">First Name</label>
@@ -357,8 +360,9 @@ const resendCooldown = 0
           </form>
           )}
 
-          
-
+          {(Formstep === "savedaccunts" || Formstep === "switchAccunt") && (
+            <SwitchAccunt/>
+          )}
           <div className='flex flex-col gap-2 items-center justify-center my-7'>
            <div className='w-10 h-2 flex' style={{background: background.input}}>
              <div className='w-1/2' style={{background: Formstep === "form" ? button.primary : ""}}></div>

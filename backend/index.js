@@ -6,6 +6,7 @@ import register from "./routes/regiter.js"
 import signin from "./routes/signin.js"
 import verifyAccunt from "./routes/verifyAccunt.js"
 import verifyEmail from "./routes/verifyEmail.js"
+import getAccunts from "../backend/routes/switchAccunt.js"
 
 const app = express()
 
@@ -33,7 +34,7 @@ app.use(
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"]
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "X-Device-Id"]
   })
 )
 
@@ -69,9 +70,9 @@ app.get("/health", (req, res) => {
 
 app.use("/auth", register)
 app.use("/auth", signin)
+app.use("/auth", getAccunts)
 app.use("/auth", verifyAccunt)
 app.use("/api", verifyEmail)
-
 
 
 const port = process.env.PORT || 3000

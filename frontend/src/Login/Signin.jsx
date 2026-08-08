@@ -3,11 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import useTokens from '../hocks/themeToken'
 import { dotUser } from '../context/UserContext'
 import VerifyAccunt from './verifyAccunt'
+import SwitchAccunt from './switchAccunt'
 
 export default function Signin() {
 
 const [loading, setLoading] = useState(false)
-const {setAuthError, Formstep, AuthError, signin} = dotUser()
+const {setAuthError, Formstep, setFormStep, AuthError, signin, userData, sossionsUser} = dotUser()
 const [form, setForm] = useState({
   email: '',
   password: '',
@@ -46,6 +47,12 @@ useEffect(() => {
     localStorage.removeItem("Auth_code_time")
   }
 }, [Formstep])
+
+useEffect(() => {
+  if (userData?.email) {
+    setForm(prev => ({ ...prev, email: userData.email }))
+  }
+}, [userData])
 
 const inputClass ='w-full px-4 py-2.5 rounded-xl border border-border bg-card text-card-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-ring text-sm transition-colors'
 const inputStyle = {
@@ -105,7 +112,7 @@ const inputStyle = {
       </div>
 
       {/* ── Right form panel ─────────────────────────────────────────── */}
-      {Formstep === "form" ? (
+      {Formstep === "form" && (
       <div style={{color: text.muted}} className="flex-1 flex items-start justify-center p-6 sm:p-12 overflow-y-auto">
         <div className="w-full max-w-md pt-6">
           <div className="mb-8">
@@ -142,7 +149,18 @@ const inputStyle = {
               <input style={inputStyle} type="password" name='password' required value={form.password} onChange={handleChange} placeholder="••••••••" className={inputClass} />
             </div>
 
-              <div className="text-right">
+              <div className="flex justify-between items-center my-1.5">
+                {sossionsUser && sossionsUser.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setFormStep("switchAccunt")}
+                    className="text-sm font-semibold text-lime-600 hover:text-lime-700 hover:underline"
+                  >
+                    Switch Account
+                  </button>
+                ) : (
+                  <div></div>
+                )}
                 <button type="button" className="text-sm text-primary hover:underline">Forgot password?</button>
               </div>
 
@@ -166,10 +184,18 @@ const inputStyle = {
           </form>
         </div>
       </div>
-      ): (
+      )}
+      {Formstep === "auth" && (
         <div style={{color: text.muted}} className="flex-1 flex items-start justify-center p-6 sm:p-12 overflow-y-auto">
           <div className="w-full max-w-md pt-6">
             <VerifyAccunt />
+          </div>
+        </div>
+      )}
+      {(Formstep === "switchAccunt" || Formstep === "savedaccunts") && (
+        <div style={{color: text.muted}} className="flex-1 flex items-start justify-center p-6 sm:p-12 overflow-y-auto">
+          <div className="w-full max-w-md pt-6">
+            <SwitchAccunt />
           </div>
         </div>
       )}
