@@ -6,7 +6,7 @@ import register from "./routes/regiter.js"
 import signin from "./routes/signin.js"
 import verifyAccunt from "./routes/verifyAccunt.js"
 import verifyEmail from "./routes/verifyEmail.js"
-import getAccunts from "../backend/routes/switchAccunt.js"
+import getAccunts from "./routes/switchAccunt.js"
 
 const app = express()
 
@@ -15,7 +15,7 @@ const allowedOrigins = [
   "http://localhost:3000",
   process.env.ORIGIN_LINK,
   process.env.FRONTEND_URL
-].filter(Boolean).map(url => url.replace(/\/+$/, ""))
+].filter(Boolean).map(url => url.replace(/\\/+$/, ""))
 
 app.use(
   cors({
@@ -86,3 +86,4 @@ connectDb()
     console.error("Failed to start server:", error)
     process.exit(1)
   })
+
