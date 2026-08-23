@@ -1,0 +1,65 @@
+services:
+  # ── 1. MongoDB Database Service ───────────────────────────────────────────────
+  mongodb:
+    image: mongo:7
+    container_name: zitouna-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - zitouna-network
+    healthcheck:
+      test: ["CMD", "mongod", "--version"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── 2. Node.js Backend API Service ───────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zitouna-backend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - MONGOOSE_URL=mongodb://mongodb:27017/zitouna_db
+      - ACCESS_TOKEN_SECRET=zitouna_access_token_secret_key_2026_super_secure
+      - REFRESH_TOKEN_SECRET=zitouna_refresh_token_secret_key_2026_super_secure
+      - NODE_ENV=production
+      - FRONTEND_URL=http://localhost
+      - ORIGIN_LINK=http://localhost
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - zitouna-network
+
+  # ── 3. React Frontend Nginx Service ───────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:3000
+    container_name: zitouna-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - zitouna-network
+
+# ── Persistent Storage Volumes ────────────────────────────────────────────────
+volumes:
+  mongodb_data:
+
+# ── Isolated Internal Network ─────────────────────────────────────────────────
+networks:
+  zitouna-network:
+    driver: bridge

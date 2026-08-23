@@ -1,16 +1,11 @@
 import React from 'react'
 import { Element } from 'react-scroll'
 import useTokens from '../../hocks/themeToken'
+import { useTranslation } from 'react-i18next'
 
 export default function FindUs() {
-const branches = [
-  { name: 'Tunis Centre', address: 'Av. Habib Bourguiba, Tunis 1000', phone: '+216 71 240 100', hours: 'Mon–Fri: 8h–16h' },
-  { name: 'La Marsa', address: '12 Rue du Marché, La Marsa 2070', phone: '+216 71 774 200', hours: 'Mon–Fri: 8h–16h' },
-  { name: 'Sfax Centre', address: 'Rue Habib Maazoun, Sfax 3000', phone: '+216 74 220 300', hours: 'Mon–Fri: 8h–16h30' },
-  { name: 'Sousse', address: 'Av. Mohamed V, Sousse 4000', phone: '+216 73 220 400', hours: 'Mon–Fri: 8h–16h' },
-  { name: 'Bizerte', address: 'Rue 2 Mars 1934, Bizerte 7000', phone: '+216 72 430 500', hours: 'Mon–Fri: 8h–15h30' },
-  { name: 'Nabeul', address: 'Av. Hédi Chaker, Nabeul 8000', phone: '+216 72 220 600', hours: 'Mon–Fri: 8h–16h' },
-]
+const { t } = useTranslation()
+const branches = t('website.findUs.branches', { returnObjects: true }) || []
 
 const {background, text} = useTokens()
 
@@ -18,10 +13,10 @@ const {background, text} = useTokens()
     <Element name='Branches' className="py-24 px-4 sm:px-6">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
-            <div className="inline-block text-accent text-xs font-semibold tracking-widest uppercase mb-3">Find Us</div>
-            <h2 className="font-display text-4xl sm:text-5xl font-bold text-foreground">Our Branches</h2>
+            <div className="inline-block text-accent text-xs font-semibold tracking-widest uppercase mb-3">{t('website.findUs.tagline')}</div>
+            <h2 className="font-display text-4xl sm:text-5xl font-bold text-foreground">{t('website.findUs.title')}</h2>
             <p className="text-muted-foreground mt-4 max-w-md mx-auto text-base">
-              185 branches nationwide — we are always close to you.
+              {t('website.findUs.description')}
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">

@@ -12,24 +12,27 @@ import useTokens from '../hocks/themeToken';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { dotUser } from '../context/UserContext';
 
+import { useTranslation } from 'react-i18next';
+
 export default function Header() {
-const nav = ["Home", "Services", "About", "Branches"]
-const {mode, setMode} = dotTheme()
-const theme = useTheme()
+  const { t, i18n } = useTranslation()
+  const nav = ["Home", "Services", "About", "Branches"]
+  const {mode, setMode} = dotTheme()
+  const theme = useTheme()
 
-const {background, border, text, button} = useTokens()
-const navigate = useNavigate()
-const location = useLocation()
-const [BBtnState, setBBtnState] = useState("signin")
-const {userData, token, setUserData, logout, setAuthError, setFormStep, sossionsUser} = dotUser()
-const [menuOpen, setMenuOpen] = useState(false)
+  const {background, border, text, button} = useTokens()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [BBtnState, setBBtnState] = useState("signin")
+  const {userData, token, setUserData, logout, setAuthError, setFormStep, sossionsUser} = dotUser()
+  const [menuOpen, setMenuOpen] = useState(false)
 
-const isAuthPage = location.pathname === "/signin" || location.pathname === "/register"
+  const isAuthPage = location.pathname === "/signin" || location.pathname === "/register"
 
-useEffect(() => console.log("header token", token), [token])
+  useEffect(() => console.log("header token", token), [token])
 
-// Close menu on route change
-useEffect(() => setMenuOpen(false), [location.pathname])
+  // Close menu on route change
+  useEffect(() => setMenuOpen(false), [location.pathname])
 
   return (
     <div style={{
@@ -52,16 +55,21 @@ useEffect(() => setMenuOpen(false), [location.pathname])
         {/* Desktop nav links */}
         {!token && !isAuthPage && (
           <ul className='hidden md:flex gap-4'>
-            {nav.map((item, index) => (
-              <li key={index} className='font-bold cursor-pointer'>
-                <Link smooth={true} duration={500} to={item}>{item}</Link>
-              </li>
-            ))}
+            {nav.map((item, index) => {
+              const navKey = item.toLowerCase()
+              return (
+                <li key={index} className='font-bold cursor-pointer'>
+                  <Link smooth={true} duration={500} to={item}>{t(`nav.${navKey}`, item)}</Link>
+                </li>
+              )
+            })}
           </ul>
         )}
 
-        {/* Right side: theme toggle + auth buttons + hamburger */}
+        {/* Right side: theme toggle + language selector + auth buttons + hamburger */}
         <div className='flex items-center gap-3'>
+
+
 
           {/* Theme toggle */}
           {mode === "dark" && (
@@ -116,11 +124,51 @@ useEffect(() => setMenuOpen(false), [location.pathname])
               >Register</button>
             </div>
           ) : (
-            <button
-              onClick={logout}
-              style={{ color: text.muted, borderColor: text.muted }}
-              className='rounded-sm px-3 py-1 border'
-            >Logout</button>
+            <div className="flex items-center gap-2">
+              {/* Role Rectangle Badge (Admin or Manager) */}
+              {(userData?.role === 'admin' || userData?.role === 'manager') && (
+                <button
+                  onClick={() => navigate("/AdminInterfase")}
+                  title="Go to Admin Interface"
+                  style={{
+                    background: (userData?.role || '').toLowerCase() === 'manager' ? '#8b5cf6' : (button.primary || '#2e7d32'),
+                    color: '#ffffff',
+                  }}
+                  className="px-2.5 py-1 rounded-md text-xs font-extrabold uppercase tracking-wider shadow-sm hover:opacity-90 transition-all flex items-center justify-center cursor-pointer"
+                >
+                  {userData.role}
+                </button>
+              )}
+
+              {/* User Avatar Circle */}
+              {(() => {
+                const fn = userData?.ferstname || userData?.firstname || userData?.name || 'U'
+                const ln = userData?.lastname || ''
+                const initials = `${fn[0] || 'U'}${ln[0] || ''}`.toUpperCase()
+
+                return (
+                  <div
+                    onClick={() => navigate("/UserIterfase")}
+                    title="Go to User Interface"
+                    style={{
+                      background: button.primary || '#2e7d32',
+                      color: '#ffffff',
+                    }}
+                    className="w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center cursor-pointer shadow-sm hover:scale-105 transition-transform flex-shrink-0"
+                  >
+                    {initials}
+                  </div>
+                )
+              })()}
+
+              <button
+                onClick={logout}
+                style={{ color: text.muted, borderColor: text.muted }}
+                className="rounded-sm px-3 py-1 border hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
+              >
+                Logout
+              </button>
+            </div>
           )}
 
           {/* Hamburger — shown on small screens only when not logged in and not on auth pages */}

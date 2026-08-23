@@ -9,10 +9,12 @@ import PhoneInputPkg from 'react-phone-input-2'
 import 'react-phone-input-2/lib/style.css'
 import { isValidPhoneNumber } from 'libphonenumber-js'
 import SwitchAccunt from './switchAccunt'
+import { useTranslation } from 'react-i18next'
 
 const PhoneInput = PhoneInputPkg.default || PhoneInputPkg
 
 export default function Register() {
+const { t } = useTranslation()
 const [loading, setLoading] = useState(false)
 const {register, userData, setAuthError, AuthError, setUserData, Formstep ,setFormStep, token} = dotUser()
 
@@ -166,27 +168,27 @@ const resendCooldown = 0
         <div className="relative">
           <button
             onClick={() => navigate("/")}
-            className="inline-flex items-center gap-2 text-white/70 hover:text-white transition-colors text-sm"
+            className="inline-flex items-center gap-2 text-white/70 hover:text-white transition-colors text-sm rtl:flex-row-reverse"
           >
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
             </svg>
-            Back to Home
+            {t('auth.backToHome')}
           </button>
         </div>
 
         <div className="relative">
           <div className="font-display text-5xl font-bold text-white leading-tight mb-6">
-           Welcome Back
+           {t('auth.welcomeBack')}
           </div>
           <p className="text-white/65 text-base leading-relaxed max-w-xs">
-              Access your Sharia-compliant accounts and manage your finances with confidence.
+              {t('auth.accessMsg')}
           </p>
         </div>
 
         <div className="relative border-t border-white/20 pt-6">
           <p className="text-white/50 text-sm italic">
-            "And Allah has permitted trade and forbidden interest." — Al-Baqarah 2:275
+            {t('auth.quranQuote')}
           </p>
         </div>
       </div>
@@ -199,16 +201,10 @@ const resendCooldown = 0
               <h1
               style={{color: text.primary}}
               className="font-display text-3xl font-bold mb-2">
-                Create Account
+                {t('auth.createAccountTitle')}
               </h1>
               <p className="text-muted-foreground text-sm">
-                Already have an account?{' '}
-                <Link
-                  to="/signin"
-                  className="text-primary font-medium hover:underline"
-                >
-                  Sign in
-                </Link>
+                {t('auth.alreadyAccount')}{' '}
               </p>
             </div>
           )}
@@ -227,23 +223,23 @@ const resendCooldown = 0
            <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">First Name</label>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">{t('auth.firstName')}</label>
                   <input type="text" name="firstName" autoComplete="given-name" style={inputStyle} required value={form.firstName} onChange={handleChange} placeholder="Ahmed" className={inputClass} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">Last Name</label>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">{t('auth.lastName')}</label>
                   <input type="text" name="lastName" autoComplete="family-name" style={inputStyle}  required value={form.lastName} onChange={handleChange} placeholder="Ben Ali" className={inputClass} />
                 </div>
               </div>
 
             <div>
-              <label style={{color: text.primary}} className="block text-sm font-medium mb-1.5">Email Address</label>
+              <label style={{color: text.primary}} className="block text-sm font-medium mb-1.5">{t('auth.emailLabel')}</label>
               <input style={inputStyle} type="email" name="email" autoComplete="email" required value={form.email} onChange={handleChange} placeholder="ahmed@example.tn" className={inputClass} />
             </div>
 
               <>
                 <div>
-                  <label style={{color: text.primary}} className="block text-sm font-medium mb-1.5">Phone Number</label>
+                  <label style={{color: text.primary}} className="block text-sm font-medium mb-1.5">{t('auth.phoneNumber')}</label>
                   <div>
                     <PhoneInput
                       country={'tn'}
@@ -304,23 +300,23 @@ const resendCooldown = 0
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">National ID (CIN)</label>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">{t('auth.nationalId')}</label>
                   <input type="text" name="cin" autoComplete="off" required style={inputStyle} value={form.cin} onChange={handleChange} placeholder="12345678" className={inputClass} />
                 </div>
               </>
 
             <div>
-              <label style={{color: text.primary}} className="block text-sm font-medium text-foreground mb-1.5">Password</label>
+              <label style={{color: text.primary}} className="block text-sm font-medium text-foreground mb-1.5">{t('auth.passwordLabel')}</label>
               <input style={inputStyle} type="password" name="password" autoComplete="new-password" required value={form.password} onChange={handleChange} placeholder="••••••••" className={inputClass} />
             </div>
 
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Confirm Password</label>
+                <label className="block text-sm font-medium text-foreground mb-1.5">{t('auth.confirmPassword')}</label>
                 <input type="password" name="confirmPassword" autoComplete="new-password" required style={inputStyle} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••" className={inputClass} />
               </div>
 
               <div className="text-right">
-                <button type="button" className="text-sm text-primary hover:underline">Forgot password?</button>
+                <button type="button" className="text-sm text-primary hover:underline">{t('auth.forgotPassword')}</button>
               </div>
 
               <label className="flex items-start gap-3 cursor-pointer">
@@ -332,11 +328,7 @@ const resendCooldown = 0
                   className="mt-0.5 w-4 h-4 rounded border-border accent-primary shrink-0"
                 />
                 <span className="text-sm text-muted-foreground leading-relaxed">
-                  I agree to the{' '}
-                  <button type="button" className="text-primary hover:underline">Terms of Service</button>
-                  {' '}and{' '}
-                  <button type="button" className="text-primary hover:underline">Privacy Policy</button>
-                  , and confirm all information is accurate.
+                  {t('auth.agreeTerms')}
                 </span>
               </label>
 
@@ -355,7 +347,7 @@ const resendCooldown = 0
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
               )}
-             Create My Account
+             {loading ? t('auth.creatingAccount') : t('auth.registerBtn')}
             </button>
           </form>
           )}

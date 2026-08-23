@@ -2,7 +2,8 @@ import mongoose from "mongoose";
 
 const connectDb = async () => {
     try {
-        await mongoose.connect(process.env.MONGOOSE_URL, {
+        const mongoUri = process.env.MONGOOSE_URL || process.env.MONGO_URI
+        await mongoose.connect(mongoUri, {
             serverSelectionTimeoutMS: 10000, // 10s timeout if MongoDB Atlas is unreachable
         })
         console.log("MongoDb Connected Successfully")

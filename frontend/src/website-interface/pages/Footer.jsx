@@ -1,11 +1,12 @@
 import React from 'react'
 import useTokens from '../../hocks/themeToken'
 import { Link } from 'react-scroll'
+import { useTranslation } from 'react-i18next'
 
 export default function Footer() {
-
-  const serviceLinks = ['Personal Banking', 'Business Banking', 'Digital Banking', 'Islamic Finance', 'Investment Solutions', 'Takaful Insurance']
-  const aboutLinks = ['Our Story', 'Sharia Board', 'Governance', 'Investor Relations', 'Careers', 'Press Room']
+  const { t } = useTranslation()
+  const serviceLinks = t('website.footer.serviceLinks', { returnObjects: true }) || []
+  const companyLinks = t('website.footer.companyLinks', { returnObjects: true }) || []
   const {background, border, text, button} = useTokens()
   return (
  <footer style={{background: background.muted, borderColor: border.strong}} className="bg-card border-t border-border">
@@ -27,7 +28,7 @@ export default function Footer() {
               </div>
             </button>
             <p style={{color: text.muted}} className="text-muted-foreground text-sm leading-relaxed mb-5">
-              Tunisia&apos;s first fully Islamic bank. Committed to Sharia-compliant banking and ethical finance since 2010.
+              {t('website.footer.description')}
             </p>
             <div className="flex gap-2">
               {['F', 'T', 'in', 'ig'].map((s, i) => (
@@ -43,10 +44,10 @@ export default function Footer() {
 
           {/* Services */}
           <div>
-            <h4 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wide">Services</h4>
+            <h4 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wide">{t('website.footer.servicesTitle')}</h4>
             <ul className="space-y-2.5">
-              {serviceLinks.map(item => (
-                <li key={item} style={{color: text.muted}}>
+              {serviceLinks.map((item, i) => (
+                <li key={i} style={{color: text.muted}}>
                   <button className="text-sm text-muted-foreground hover:text-primary transition-colors">{item}</button>
                 </li>
               ))}
@@ -55,10 +56,10 @@ export default function Footer() {
 
           {/* About */}
           <div>
-            <h4 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wide">Company</h4>
+            <h4 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wide">{t('website.footer.companyTitle')}</h4>
             <ul className="space-y-2.5">
-              {aboutLinks.map(item => (
-                <li key={item} style={{color: text.muted}}>
+              {companyLinks.map((item, i) => (
+                <li key={i} style={{color: text.muted}}>
                   <button className="text-sm text-muted-foreground hover:text-primary transition-colors">{item}</button>
                 </li>
               ))}
@@ -67,27 +68,27 @@ export default function Footer() {
 
           {/* Contact */}
           <div>
-            <h4 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wide">Contact</h4>
+            <h4 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wide">{t('website.footer.contactTitle')}</h4>
             <ul className="space-y-3 text-sm text-muted-foreground">
               <li style={{color: text.muted}}>
-                <div style={{color: text.primary}} className="text-foreground font-medium text-xs uppercase tracking-wide mb-1">Head Office</div>
-                Av. Habib Bourguiba<br />Tunis 1000, Tunisia
+                <div style={{color: text.primary}} className="text-foreground font-medium text-xs uppercase tracking-wide mb-1">{t('website.footer.headOfficeTitle')}</div>
+                {t('website.footer.headOfficeAddress')}
               </li>
               <li style={{color: text.muted}}>
-                <div style={{color: text.primary}} className="text-foreground font-medium text-xs uppercase tracking-wide mb-1">Customer Service</div>
+                <div style={{color: text.primary}} className="text-foreground font-medium text-xs uppercase tracking-wide mb-1">{t('website.footer.customerServiceTitle')}</div>
                 +216 71 100 100
               </li>
               <li style={{color: text.muted}}>
-                <div style={{color: text.primary}} className="text-foreground font-medium text-xs uppercase tracking-wide mb-1">24/7 Emergency</div>
+                <div style={{color: text.primary}} className="text-foreground font-medium text-xs uppercase tracking-wide mb-1">{t('website.footer.emergencyTitle')}</div>
                 +216 71 200 200
               </li>
               <li className="pt-1">
                 <Link
                   to='Home' smooth={true}
                   style={{background: button.primary}}
-                  className="px-5 py-2.5 bg-primary cursor-pointer text-primary-foreground text-xs font-semibold rounded-xl hover:opacity-90 transition-opacity w-full"
+                  className="px-5 py-2.5 bg-primary cursor-pointer text-primary-foreground text-xs font-semibold rounded-xl hover:opacity-90 transition-opacity w-full text-center block"
                 >
-                  Online Banking Login
+                  {t('website.footer.loginBtn')}
                 </Link>
               </li>
             </ul>
@@ -97,12 +98,12 @@ export default function Footer() {
 
       <div style={{color: text.muted, borderColor: border.strong}} className="border-t">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
-          <div>© 2024 Banque Zitouna. All rights reserved. Supervised by the Central Bank of Tunisia.</div>
+          <div>{t('website.footer.copyright')}</div>
           <div className="flex gap-5">
-            <button className="hover:text-foreground transition-colors">Privacy</button>
-            <button className="hover:text-foreground transition-colors">Terms</button>
-            <button className="hover:text-foreground transition-colors">Legal</button>
-            <button className="hover:text-foreground transition-colors">Cookies</button>
+            <button className="hover:text-foreground transition-colors">{t('website.footer.privacy')}</button>
+            <button className="hover:text-foreground transition-colors">{t('website.footer.terms')}</button>
+            <button className="hover:text-foreground transition-colors">{t('website.footer.legal')}</button>
+            <button className="hover:text-foreground transition-colors">{t('website.footer.cookies')}</button>
           </div>
         </div>
       </div>

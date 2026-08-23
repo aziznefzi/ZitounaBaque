@@ -11,17 +11,22 @@ import Overview from './pages/Overview'
 import Transactions from './pages/Transactions'
 import Appointments from './pages/appointments'
 import Contact from './pages/Contact'
+import { useNavigate } from 'react-router-dom'
+
+import { useTranslation } from 'react-i18next'
 
 export default function User_iterfase() {
+  const { t } = useTranslation()
   const { userData } = dotUser()
+  const navigate = useNavigate()
   const { background, border, button, text } = useTokens()
   const [sideStep, setSideStep] = useState('Overview')
 
   const sideBar = [
-    { icon: GridViewOutlinedIcon,       name: 'Overview' },
-    { icon: SwapVertOutlinedIcon,       name: 'Transactions' },
-    { icon: CalendarTodayOutlinedIcon,  name: 'Appointments' },
-    { icon: CommentOutlinedIcon,        name: 'Contact Branch' },
+    { icon: GridViewOutlinedIcon,       name: 'Overview', key: 'overview' },
+    { icon: SwapVertOutlinedIcon,       name: 'Transactions', key: 'transactions' },
+    { icon: CalendarTodayOutlinedIcon,  name: 'Appointments', key: 'appointments' },
+    { icon: CommentOutlinedIcon,        name: 'Contact Branch', key: 'contactBranch' },
   ]
 
   const renderPage = () => {
@@ -54,8 +59,9 @@ export default function User_iterfase() {
         {/* User Info */}
         <div className='flex px-3 py-5 items-center gap-3'>
           <div
+            onClick={() => {navigate("/UserIterfase/profile")}}
             style={{ background: button.primary, color: '#ffffff' }}
-            className='h-10 w-10 p-2 font-bold justify-center flex items-center rounded-full text-sm flex-shrink-0'
+            className='h-10 w-10 p-2 font-bold justify-center cursor-pointer flex items-center rounded-full text-sm flex-shrink-0'
           >
             {initials}
           </div>
@@ -84,7 +90,7 @@ export default function User_iterfase() {
                 className='flex rounded-2xl my-1 font-bold text-sm gap-3 py-2 px-4 items-center hover:opacity-80'
               >
                 <item.icon style={{ fontSize: 20 }} />
-                {item.name}
+                {t(`dashboard.${item.key}`, item.name)}
               </li>
             )
           })}

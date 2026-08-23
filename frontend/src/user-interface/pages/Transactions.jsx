@@ -1,33 +1,72 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import axios from 'axios'
 import useTokens from '../../hocks/themeToken'
+import { dotUser } from '../../context/UserContext'
+import { dotData } from '../../context/DataContext'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import TrendingDownIcon from '@mui/icons-material/TrendingDown'
 import SearchIcon from '@mui/icons-material/Search'
 import FilterListIcon from '@mui/icons-material/FilterList'
+import AddIcon from '@mui/icons-material/Add'
+import CloseIcon from '@mui/icons-material/Close'
+import { useTranslation } from 'react-i18next'
 
-const mockTransactions = [
-  { id: 'TXN-001', type: 'credit', description: 'Salary – Mars 2025', category: 'Income', amount: 3200.00, date: '2025-03-28' },
-  { id: 'TXN-002', type: 'debit',  description: 'STEG – Electricity Bill', category: 'Utilities', amount: 87.50, date: '2025-03-26' },
-  { id: 'TXN-003', type: 'debit',  description: 'Monoprix Tunis', category: 'Groceries', amount: 143.20, date: '2025-03-24' },
-  { id: 'TXN-004', type: 'credit', description: 'Transfer from Amine', category: 'Transfer', amount: 500.00, date: '2025-03-22' },
-  { id: 'TXN-005', type: 'debit',  description: 'Tunisie Telecom', category: 'Telecom', amount: 39.90, date: '2025-03-20' },
-  { id: 'TXN-006', type: 'debit',  description: 'Amazon.tn – Livraison', category: 'Shopping', amount: 210.00, date: '2025-03-18' },
-  { id: 'TXN-007', type: 'credit', description: 'Freelance Payment – Client B', category: 'Income', amount: 1500.00, date: '2025-03-15' },
-  { id: 'TXN-008', type: 'debit',  description: 'Restaurant Le Baroque', category: 'Dining', amount: 62.50, date: '2025-03-13' },
-  { id: 'TXN-009', type: 'debit',  description: 'SONEDE – Water Bill', category: 'Utilities', amount: 34.20, date: '2025-03-10' },
-  { id: 'TXN-010', type: 'credit', description: 'Refund – Insurance Co.', category: 'Refund', amount: 280.00, date: '2025-03-05' },
-]
-
-const fmtTND = (n) => Math.abs(n).toLocaleString('fr-TN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "")
+const fmtTND = (n) => Math.abs(Number(n) || 0).toLocaleString('fr-TN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export default function Transactions() {
   const { background, border, button, text, accent } = useTokens()
+  const { token } = dotUser()
+  const { transactions, fetchUserData } = dotData()
+  const { t } = useTranslation()
+
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
+  const [showAddModal, setShowAddModal] = useState(false)
 
-  const filtered = mockTransactions.filter(txn => {
-    const matchSearch = txn.description.toLowerCase().includes(search.toLowerCase()) ||
-      txn.category.toLowerCase().includes(search.toLowerCase())
+  const [newTxn, setNewTxn] = useState({
+    type: 'debit',
+    description: '',
+    category: 'General',
+    amount: '',
+  })
+
+  useEffect(() => {
+    fetchUserData()
+  }, [fetchUserData])
+
+  const txnList = transactions || []
+
+  const handleAddSubmit = async (e) => {
+    e.preventDefault()
+    if (!newTxn.description || !newTxn.amount) return
+
+    try {
+      const authToken = token || localStorage.getItem("token")
+      if (authToken) {
+        await axios.post(
+          `${API_BASE_URL}/api/user/transactions`,
+          {
+            type: newTxn.type,
+            description: newTxn.description,
+            category: newTxn.category || 'General',
+            amount: parseFloat(newTxn.amount),
+          },
+          { headers: { Authorization: `Bearer ${authToken}` } }
+        )
+        fetchUserData()
+      }
+    } catch (err) {
+      console.error("Error adding transaction to backend:", err)
+    }
+
+    setShowAddModal(false)
+    setNewTxn({ type: 'debit', description: '', category: 'General', amount: '' })
+  }
+
+  const filtered = txnList.filter(txn => {
+    const matchSearch = (txn.description || '').toLowerCase().includes(search.toLowerCase()) ||
+      (txn.category || '').toLowerCase().includes(search.toLowerCase())
     const matchFilter =
       filter === 'All' ? true :
       filter === 'Credits' ? txn.type === 'credit' :
@@ -35,118 +74,264 @@ export default function Transactions() {
     return matchSearch && matchFilter
   })
 
+  const totalCredit = txnList.filter(t => t.type === 'credit').reduce((s, t) => s + (Number(t.amount) || 0), 0)
+  const totalDebit = txnList.filter(t => t.type === 'debit').reduce((s, t) => s + (Number(t.amount) || 0), 0)
+
+  const filterOptions = [
+    { key: 'All', label: t('user.transactions.filterAll') },
+    { key: 'Credits', label: t('user.transactions.filterCredits') },
+    { key: 'Debits', label: t('user.transactions.filterDebits') }
+  ]
+
   return (
-    <div style={{ color: text.primary }} className="space-y-6 max-w-4xl">
-      <div>
-        <h1 style={{ color: text.primary }} className="text-3xl font-bold">Transaction History</h1>
-        <p style={{ color: text.muted }} className="text-sm mt-1">All your recent account movements.</p>
+    <div style={{ color: text.primary }} className="space-y-6 max-w-7xl">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 style={{ color: text.primary }} className="text-3xl font-bold">{t('user.transactions.title')}</h1>
+          <p style={{ color: text.muted }} className="text-sm mt-1">
+            {t('user.transactions.description')}
+          </p>
+        </div>
+        <button
+          onClick={() => setShowAddModal(true)}
+          style={{ background: button.primary, color: '#ffffff' }}
+          className="px-4 py-2.5 rounded-xl font-bold text-sm shadow-md hover:opacity-90 transition-opacity flex items-center justify-center gap-2 self-start sm:self-auto"
+        >
+          <AddIcon style={{ fontSize: 18 }} />
+          {t('user.transactions.recordNewBtn')}
+        </button>
       </div>
 
-      {/* Summary Bar */}
-      <div className="grid grid-cols-3 gap-4">
-        {[
-          { label: 'Total Credited', value: '+' + fmtTND(mockTransactions.filter(t => t.type === 'credit').reduce((s, t) => s + t.amount, 0)) + ' TND', color: accent.emerald },
-          { label: 'Total Debited', value: '-' + fmtTND(mockTransactions.filter(t => t.type === 'debit').reduce((s, t) => s + t.amount, 0)) + ' TND', color: accent.red },
-          { label: 'Transactions', value: mockTransactions.length, color: button.primary },
-        ].map(item => (
-          <div
-            key={item.label}
-            style={{ background: background.card, border: `1px solid ${border.default}` }}
-            className="rounded-xl p-4 text-center"
-          >
-            <div style={{ color: item.color }} className="text-lg font-bold">{item.value}</div>
-            <div style={{ color: text.muted }} className="text-xs mt-1">{item.label}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Table */}
-      <div style={{ background: background.card, border: `1px solid ${border.default}` }} className="rounded-2xl overflow-hidden">
-        {/* Filters */}
-        <div style={{ borderBottom: `1px solid ${border.default}` }} className="p-5 flex gap-3 flex-wrap">
-          <div
-            style={{ background: background.secondary, border: `1px solid ${border.default}` }}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl flex-1 min-w-[180px]"
-          >
-            <SearchIcon style={{ color: text.muted, fontSize: 18 }} />
-            <input
-              type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search transactions..."
-              style={{ background: 'transparent', color: text.primary, outline: 'none', width: '100%', fontSize: 14 }}
-            />
-          </div>
-          <div
-            style={{ background: background.secondary, border: `1px solid ${border.default}` }}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl"
-          >
-            <FilterListIcon style={{ color: text.muted, fontSize: 18 }} />
-            <select
-              value={filter}
-              onChange={e => setFilter(e.target.value)}
-              style={{ background: 'transparent', color: text.primary, outline: 'none', fontSize: 14, cursor: 'pointer' }}
-            >
-              <option value="All">All</option>
-              <option value="Credits">Credits</option>
-              <option value="Debits">Debits</option>
-            </select>
-          </div>
+      {/* Summary KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div style={{ background: background.card, border: `1px solid ${border.default}` }} className="rounded-2xl p-4 shadow-sm">
+          <div style={{ color: text.muted }} className="text-xs font-semibold uppercase">{t('user.transactions.totalTransactions')}</div>
+          <div style={{ color: text.primary }} className="text-2xl font-bold mt-1">{txnList.length}</div>
         </div>
 
-        {/* Rows */}
-        <div>
-          {filtered.length === 0 ? (
-            <div style={{ color: text.muted }} className="text-center py-12 text-sm">
-              No transactions found.
-            </div>
-          ) : filtered.map((txn, i) => (
-            <div
-              key={txn.id}
+        <div style={{ background: background.card, border: `1px solid ${border.default}` }} className="rounded-2xl p-4 shadow-sm">
+          <div style={{ color: text.muted }} className="text-xs font-semibold uppercase">{t('user.transactions.totalCreditsIn')}</div>
+          <div style={{ color: accent.emerald }} className="text-2xl font-bold mt-1">+{fmtTND(totalCredit)} TND</div>
+        </div>
+
+        <div style={{ background: background.card, border: `1px solid ${border.default}` }} className="rounded-2xl p-4 shadow-sm">
+          <div style={{ color: text.muted }} className="text-xs font-semibold uppercase">{t('user.transactions.totalDebitsOut')}</div>
+          <div style={{ color: accent.red }} className="text-2xl font-bold mt-1">-{fmtTND(totalDebit)} TND</div>
+        </div>
+      </div>
+
+      {/* Filter and Search controls */}
+      <div
+        style={{ background: background.card, border: `1px solid ${border.default}` }}
+        className="rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4 shadow-sm"
+      >
+        <div className="relative w-full md:w-80">
+          <SearchIcon style={{ color: text.muted, fontSize: 20 }} className="absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder={t('user.transactions.searchPlaceholder')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ background: background.secondary, border: `1px solid ${border.default}`, color: text.primary }}
+            className="w-full pl-10 pr-4 py-2 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+
+        <div className="flex items-center gap-1 bg-gray-100 dark:bg-zinc-800 p-1 rounded-xl w-full md:w-auto">
+          {filterOptions.map((f) => (
+            <button
+              key={f.key}
+              onClick={() => setFilter(f.key)}
               style={{
-                borderBottom: i < filtered.length - 1 ? `1px solid ${border.default}` : 'none',
+                background: filter === f.key ? button.primary : 'transparent',
+                color: filter === f.key ? '#ffffff' : text.muted,
               }}
-              className="flex items-center justify-between px-6 py-4 hover:opacity-80 transition-opacity"
+              className="px-4 py-1.5 rounded-lg text-xs font-bold transition-all flex-1 md:flex-none text-center"
             >
-              <div className="flex items-center gap-4">
-                <div
-                  style={{
-                    background: txn.type === 'credit' ? `${accent.emerald}20` : `${accent.red}20`,
-                    color: txn.type === 'credit' ? accent.emerald : accent.red,
-                  }}
-                  className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
-                >
-                  {txn.type === 'credit'
-                    ? <TrendingUpIcon style={{ fontSize: 18 }} />
-                    : <TrendingDownIcon style={{ fontSize: 18 }} />}
-                </div>
-                <div>
-                  <div style={{ color: text.primary }} className="font-medium text-sm">{txn.description}</div>
-                  <div style={{ color: text.muted }} className="text-xs mt-0.5">
-                    {new Date(txn.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' })}
-                    {' · '}
-                    <span className="font-mono">{txn.id}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="text-right">
-                <div style={{ color: txn.type === 'credit' ? accent.emerald : accent.red }} className="font-semibold text-sm">
-                  {txn.type === 'credit' ? '+' : '-'}{fmtTND(txn.amount)} TND
-                </div>
-                <div
-                  style={{
-                    background: txn.type === 'credit' ? `${accent.emerald}20` : `${accent.red}20`,
-                    color: txn.type === 'credit' ? accent.emerald : accent.red,
-                  }}
-                  className="text-xs mt-1 px-2 py-0.5 rounded-full inline-block"
-                >
-                  {txn.category}
-                </div>
-              </div>
-            </div>
+              {f.label}
+            </button>
           ))}
         </div>
       </div>
+
+      {/* Transactions Table */}
+      <div
+        style={{ background: background.card, border: `1px solid ${border.default}` }}
+        className="rounded-2xl border shadow-sm overflow-hidden"
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr style={{ background: background.secondary }} className="border-b text-xs font-bold uppercase tracking-wider text-gray-500">
+                <th className="p-4 pl-6">{t('user.transactions.tableDescription')}</th>
+                <th className="p-4">{t('user.transactions.tableCategory')}</th>
+                <th className="p-4">{t('user.transactions.tableDate')}</th>
+                <th className="p-4 text-right pr-6">{t('user.transactions.tableAmount')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y" style={{ borderColor: border.glass }}>
+              {filtered.length > 0 ? (
+                filtered.map((tItem) => (
+                  <tr key={tItem.id || tItem._id} className="hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors">
+                    <td className="p-4 pl-6">
+                      <div className="flex items-center gap-3">
+                        <div
+                          style={{
+                            background: tItem.type === 'credit' ? `${accent.emerald}15` : `${accent.red}15`,
+                            color: tItem.type === 'credit' ? accent.emerald : accent.red,
+                          }}
+                          className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                        >
+                          {tItem.type === 'credit' ? <TrendingUpIcon style={{ fontSize: 20 }} /> : <TrendingDownIcon style={{ fontSize: 20 }} />}
+                        </div>
+                        <div>
+                          <div style={{ color: text.primary }} className="font-bold text-sm">{tItem.description}</div>
+                          <div style={{ color: text.muted }} className="text-xs font-mono">{tItem.id}</div>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="p-4 text-xs font-medium" style={{ color: text.primary }}>
+                      <span className="px-2.5 py-1 rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-300 font-semibold">
+                        {tItem.category}
+                      </span>
+                    </td>
+
+                    <td className="p-4 text-xs font-medium" style={{ color: text.muted }}>
+                      {tItem.date}
+                    </td>
+
+                    <td
+                      style={{ color: tItem.type === 'credit' ? accent.emerald : accent.red }}
+                      className="p-4 pr-6 text-right font-extrabold text-sm whitespace-nowrap"
+                    >
+                      {tItem.type === 'credit' ? '+' : '-'}{fmtTND(tItem.amount)} TND
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={4} className="p-8 text-center" style={{ color: text.muted }}>
+                    {t('user.transactions.noTransactionsSearch')}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Record New Transaction Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div
+            style={{ background: background.card, borderColor: border.default, color: text.primary }}
+            className="w-full max-w-md rounded-2xl border p-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b pb-4 mb-4" style={{ borderColor: border.default }}>
+              <h3 className="text-lg font-bold">{t('user.transactions.modalTitle')}</h3>
+              <button onClick={() => setShowAddModal(false)} className="p-1 text-gray-500">
+                <CloseIcon style={{ fontSize: 20 }} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddSubmit} className="space-y-4 text-xs">
+              <div>
+                <label className="font-bold block mb-1">{t('user.transactions.transactionTypeLabel')}</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setNewTxn({ ...newTxn, type: 'debit' })}
+                    style={{
+                      background: newTxn.type === 'debit' ? accent.red : background.secondary,
+                      color: newTxn.type === 'debit' ? '#ffffff' : text.primary,
+                    }}
+                    className="py-2.5 rounded-xl font-bold text-xs transition-all border"
+                  >
+                    {t('user.transactions.debitBtn')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewTxn({ ...newTxn, type: 'credit' })}
+                    style={{
+                      background: newTxn.type === 'credit' ? accent.emerald : background.secondary,
+                      color: newTxn.type === 'credit' ? '#ffffff' : text.primary,
+                    }}
+                    className="py-2.5 rounded-xl font-bold text-xs transition-all border"
+                  >
+                    {t('user.transactions.creditBtn')}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold block mb-1">{t('user.transactions.descriptionLabel')}</label>
+                <input
+                  type="text"
+                  required
+                  placeholder={t('user.transactions.descriptionPlaceholder')}
+                  value={newTxn.description}
+                  onChange={(e) => setNewTxn({ ...newTxn, description: e.target.value })}
+                  style={{ background: background.secondary, borderColor: border.default, color: text.primary }}
+                  className="w-full p-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold block mb-1">{t('user.transactions.categoryLabel')}</label>
+                  <select
+                    value={newTxn.category}
+                    onChange={(e) => setNewTxn({ ...newTxn, category: e.target.value })}
+                    style={{ background: background.secondary, borderColor: border.default, color: text.primary }}
+                    className="w-full p-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="Income">{t('user.transactions.catIncome')}</option>
+                    <option value="Utilities">{t('user.transactions.catUtilities')}</option>
+                    <option value="Groceries">{t('user.transactions.catGroceries')}</option>
+                    <option value="Transfer">{t('user.transactions.catTransfer')}</option>
+                    <option value="Shopping">{t('user.transactions.catShopping')}</option>
+                    <option value="Telecom">{t('user.transactions.catTelecom')}</option>
+                    <option value="General">{t('user.transactions.catGeneral')}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-bold block mb-1">{t('user.transactions.amountLabel')}</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    placeholder="0.00"
+                    value={newTxn.amount}
+                    onChange={(e) => setNewTxn({ ...newTxn, amount: e.target.value })}
+                    style={{ background: background.secondary, borderColor: border.default, color: text.primary }}
+                    className="w-full p-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-emerald-500 font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 border-t flex justify-end gap-3" style={{ borderColor: border.default }}>
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-xl font-bold border hover:bg-gray-100 dark:hover:bg-zinc-800"
+                >
+                  {t('user.transactions.cancelBtn')}
+                </button>
+                <button
+                  type="submit"
+                  style={{ background: button.primary, color: '#ffffff' }}
+                  className="px-5 py-2 rounded-xl font-bold shadow-md hover:opacity-90"
+                >
+                  {t('user.transactions.saveBtn')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -5,6 +5,7 @@ import EmailIcon from '@mui/icons-material/Email'
 import AccessTimeIcon from '@mui/icons-material/AccessTime'
 import MarkEmailReadIcon from '@mui/icons-material/MarkEmailRead'
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlined'
+import { useTranslation } from 'react-i18next'
 
 const branchData = [
   { name: 'Tunis Centre' },
@@ -15,14 +16,9 @@ const branchData = [
   { name: 'Bizerte' },
 ]
 
-const supportInfo = [
-  { label: '+216 71 100 100', icon: 'phone' },
-  { label: 'contact@zitouna.tn', icon: 'mail' },
-  { label: 'Lun–Ven: 8h00–17h00', icon: 'clock' },
-]
-
 export default function Contact() {
   const { background, border, button, text, accent } = useTokens()
+  const { t } = useTranslation()
   const [contactDone, setContactDone] = useState(false)
   const [contactForm, setContactForm] = useState({ branch: '', subject: '', message: '' })
 
@@ -32,17 +28,30 @@ export default function Contact() {
     clock: <AccessTimeIcon style={{ fontSize: 14 }} />,
   }
 
+  const supportInfo = [
+    { label: '+216 71 100 100', icon: 'phone' },
+    { label: 'contact@zitouna.tn', icon: 'mail' },
+    { label: t('user.contact.hours'), icon: 'clock' },
+  ]
+
+  const topicsList = [
+    { key: 'lostCard', default: 'Lost or stolen card' },
+    { key: 'accountOpening', default: 'Account opening' },
+    { key: 'loanEligibility', default: 'Loan eligibility' },
+    { key: 'onlineBankingHelp', default: 'Online banking help' },
+  ]
+
   return (
     <div style={{ color: text.primary }} className="space-y-6 max-w-4xl">
       <div>
-        <h1 style={{ color: text.primary }} className="text-3xl font-bold">Contact a Branch</h1>
-        <p style={{ color: text.muted }} className="text-sm mt-1">We're here to help. Send us a message or call us directly.</p>
+        <h1 style={{ color: text.primary }} className="text-3xl font-bold">{t('user.contact.title')}</h1>
+        <p style={{ color: text.muted }} className="text-sm mt-1">{t('user.contact.description')}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Message Form */}
         <div style={{ background: background.card, border: `1px solid ${border.default}` }} className="lg:col-span-3 rounded-2xl p-6">
-          <h2 style={{ color: text.primary }} className="text-xl font-semibold mb-5">Send a Message</h2>
+          <h2 style={{ color: text.primary }} className="text-xl font-semibold mb-5">{t('user.contact.sendMessageTitle')}</h2>
 
           {contactDone ? (
             <div className="text-center py-12">
@@ -52,21 +61,21 @@ export default function Contact() {
               >
                 <MarkEmailReadIcon style={{ fontSize: 28 }} />
               </div>
-              <h3 style={{ color: text.primary }} className="text-xl font-bold mb-2">Message Sent!</h3>
-              <p style={{ color: text.muted }} className="text-sm mb-5">Our team will respond within 1 business day.</p>
+              <h3 style={{ color: text.primary }} className="text-xl font-bold mb-2">{t('user.contact.successTitle')}</h3>
+              <p style={{ color: text.muted }} className="text-sm mb-5">{t('user.contact.successDesc')}</p>
               <button
                 onClick={() => { setContactDone(false); setContactForm({ branch: '', subject: '', message: '' }) }}
                 style={{ color: button.primary }}
                 className="text-sm hover:underline"
               >
-                Send another message
+                {t('user.contact.sendAnotherBtn')}
               </button>
             </div>
           ) : (
             <form onSubmit={e => { e.preventDefault(); setContactDone(true) }} className="space-y-4">
               {/* Branch */}
               <div>
-                <label style={{ color: text.primary }} className="block text-sm font-medium mb-1.5">Branch</label>
+                <label style={{ color: text.primary }} className="block text-sm font-medium mb-1.5">{t('user.contact.branchLabel')}</label>
                 <select
                   required
                   value={contactForm.branch}
@@ -74,20 +83,20 @@ export default function Contact() {
                   style={{ background: background.secondary, color: text.primary, border: `1px solid ${border.default}`, outline: 'none', width: '100%' }}
                   className="px-4 py-2.5 rounded-xl text-sm"
                 >
-                  <option value="">Select branch...</option>
+                  <option value="">{t('user.contact.selectBranch')}</option>
                   {branchData.map(b => <option key={b.name} value={b.name}>{b.name}</option>)}
                 </select>
               </div>
 
               {/* Subject */}
               <div>
-                <label style={{ color: text.primary }} className="block text-sm font-medium mb-1.5">Subject</label>
+                <label style={{ color: text.primary }} className="block text-sm font-medium mb-1.5">{t('user.contact.subjectLabel')}</label>
                 <input
                   type="text"
                   required
                   value={contactForm.subject}
                   onChange={e => setContactForm(p => ({ ...p, subject: e.target.value }))}
-                  placeholder="Inquiry regarding my account..."
+                  placeholder={t('user.contact.subjectPlaceholder')}
                   style={{ background: background.secondary, color: text.primary, border: `1px solid ${border.default}`, outline: 'none', width: '100%' }}
                   className="px-4 py-2.5 rounded-xl text-sm"
                 />
@@ -95,13 +104,13 @@ export default function Contact() {
 
               {/* Message */}
               <div>
-                <label style={{ color: text.primary }} className="block text-sm font-medium mb-1.5">Message</label>
+                <label style={{ color: text.primary }} className="block text-sm font-medium mb-1.5">{t('user.contact.messageLabel')}</label>
                 <textarea
                   required
                   rows={5}
                   value={contactForm.message}
                   onChange={e => setContactForm(p => ({ ...p, message: e.target.value }))}
-                  placeholder="Write your message here..."
+                  placeholder={t('user.contact.messagePlaceholder')}
                   style={{ background: background.secondary, color: text.primary, border: `1px solid ${border.default}`, outline: 'none', width: '100%', resize: 'none' }}
                   className="px-4 py-2.5 rounded-xl text-sm"
                 />
@@ -112,7 +121,7 @@ export default function Contact() {
                 style={{ background: button.primary, color: '#ffffff' }}
                 className="px-8 py-3 font-semibold rounded-xl hover:opacity-90 transition-opacity"
               >
-                Send Message
+                {t('user.contact.submitBtn')}
               </button>
             </form>
           )}
@@ -123,7 +132,7 @@ export default function Contact() {
           {/* Support Info */}
           <div style={{ background: background.card, border: `1px solid ${border.default}` }} className="rounded-2xl p-5">
             <h3 style={{ color: text.muted }} className="font-semibold mb-4 text-xs uppercase tracking-widest">
-              General Support
+              {t('user.contact.generalSupportTitle')}
             </h3>
             <div className="space-y-3">
               {supportInfo.map(item => (
@@ -148,26 +157,26 @@ export default function Contact() {
             <div className="flex items-center gap-2 mb-2">
               <ErrorOutlineIcon style={{ color: accent.red, fontSize: 16 }} />
               <div style={{ color: accent.red }} className="text-xs font-semibold uppercase tracking-wide">
-                Emergency Card Block
+                {t('user.contact.emergencyTitle')}
               </div>
             </div>
             <div style={{ color: text.primary }} className="text-2xl font-bold">+216 71 200 200</div>
-            <div style={{ color: text.muted }} className="text-xs mt-1.5">Available 24 hours / 7 days</div>
+            <div style={{ color: text.muted }} className="text-xs mt-1.5">{t('user.contact.emergencyDesc')}</div>
           </div>
 
           {/* FAQ quick links */}
           <div style={{ background: background.card, border: `1px solid ${border.default}` }} className="rounded-2xl p-5">
             <h3 style={{ color: text.muted }} className="font-semibold mb-3 text-xs uppercase tracking-widest">
-              Common Topics
+              {t('user.contact.commonTopicsTitle')}
             </h3>
             <div className="space-y-2">
-              {['Lost or stolen card', 'Account opening', 'Loan eligibility', 'Online banking help'].map(topic => (
+              {topicsList.map(topic => (
                 <div
-                  key={topic}
+                  key={topic.key}
                   style={{ color: button.primary }}
                   className="text-sm cursor-pointer hover:underline"
                 >
-                  → {topic}
+                  → {t(`user.contact.topics.${topic.key}`, topic.default)}
                 </div>
               ))}
             </div>

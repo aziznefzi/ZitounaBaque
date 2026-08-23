@@ -9,7 +9,78 @@ const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").r
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 35000,
+  withCredentials: true,
 })
+
+let isRefreshing = false;
+let failedQueue = [];
+
+const processQueue = (error, token = null) => {
+  failedQueue.forEach(prom => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("token")
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+}, (error) => Promise.reject(error))
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    if (
+      error.response?.status === 401 && 
+      error.response?.data?.code === "ACCESS_TOKEN_EXPIRED" && 
+      !originalRequest._retry &&
+      originalRequest.url !== '/auth/refresh'
+    ) {
+      if (isRefreshing) {
+        return new Promise(function(resolve, reject) {
+          failedQueue.push({ resolve, reject });
+        }).then(token => {
+          originalRequest.headers['Authorization'] = 'Bearer ' + token;
+          return api(originalRequest);
+        }).catch(err => {
+          return Promise.reject(err);
+        });
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        const res = await axios.post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true });
+        const newToken = res.data.access_token;
+        localStorage.setItem("token", newToken);
+        
+        window.dispatchEvent(new CustomEvent("tokenRefreshed", { detail: newToken }))
+
+        api.defaults.headers.common['Authorization'] = 'Bearer ' + newToken;
+        originalRequest.headers['Authorization'] = 'Bearer ' + newToken;
+        
+        processQueue(null, newToken);
+        return api(originalRequest);
+      } catch (err) {
+        processQueue(err, null);
+        window.dispatchEvent(new Event("authErrorLogout"))
+        return Promise.reject(err);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+    return Promise.reject(error);
+  }
+)
 
 const getErrorMessage = (err) => {
   if (err.code === "ECONNABORTED" || err.message?.includes("timeout")) {
@@ -83,6 +154,21 @@ useEffect(() => {
     fetchSavedAccounts()
   }
 }, [diviceID])
+
+useEffect(() => {
+  const handleTokenRefreshed = (e) => setToken(e.detail)
+  const handleAuthError = () => {
+    if (logout) logout()
+  }
+  
+  window.addEventListener("tokenRefreshed", handleTokenRefreshed)
+  window.addEventListener("authErrorLogout", handleAuthError)
+  
+  return () => {
+    window.removeEventListener("tokenRefreshed", handleTokenRefreshed)
+    window.removeEventListener("authErrorLogout", handleAuthError)
+  }
+}, [])
 
 const navigate = useNavigate()
 
@@ -237,8 +323,70 @@ const logout = () => {
     setToken(null)
 }
 
+const updateProfileName = async (data) => {
+  try {
+    const res = await api.put(`/api/user/profile/name`, data)
+    if (res.data.success && res.data.user) {
+      const updatedUser = { ...userData, ...res.data.user }
+      localStorage.setItem("user", JSON.stringify(updatedUser))
+      setUserData(updatedUser)
+    }
+    setAuthError(null)
+    return res.data
+  } catch (err) {
+    const msg = getErrorMessage(err)
+    setAuthError(msg)
+    console.error("Update profile name error:", msg, err)
+    throw err
+  }
+}
+
+const updateProfileContact = async (data) => {
+  try {
+    const res = await api.put(`/api/user/profile/contact`, data)
+    if (res.data.success && res.data.user) {
+      const updatedUser = { ...userData, ...res.data.user }
+      localStorage.setItem("user", JSON.stringify(updatedUser))
+      setUserData(updatedUser)
+    }
+    setAuthError(null)
+    return res.data
+  } catch (err) {
+    const msg = getErrorMessage(err)
+    setAuthError(msg)
+    console.error("Update profile contact error:", msg, err)
+    throw err
+  }
+}
+
+const updateProfilePassword = async (data) => {
+  try {
+    const res = await api.put(`/api/user/profile/password`, data)
+    setAuthError(null)
+    return res.data
+  } catch (err) {
+    const msg = getErrorMessage(err)
+    setAuthError(msg)
+    console.error("Update profile password error:", msg, err)
+    throw err
+  }
+}
+
+const submitSupportTicket = async (data) => {
+  try {
+    const res = await api.post(`/api/user/profile/support`, data)
+    setAuthError(null)
+    return res.data
+  } catch (err) {
+    const msg = getErrorMessage(err)
+    setAuthError(msg)
+    console.error("Submit support ticket error:", msg, err)
+    throw err
+  }
+}
+
     return(
-      <UserContext.Provider value={{register, signin, userData, setUserData, diviceID, verifyToken, setDiviseID, Formstep, setFormStep, token, setToken, logout, AuthError, setAuthError, sossionsUser, setSossionsUser, switchAccount, verifySwitchOtp, deleteSavedSession}}>
+      <UserContext.Provider value={{register, signin, userData, setUserData, diviceID, verifyToken, setDiviseID, Formstep, setFormStep, token, setToken, logout, AuthError, setAuthError, sossionsUser, setSossionsUser, switchAccount, verifySwitchOtp, deleteSavedSession, updateProfileName, updateProfileContact, updateProfilePassword, submitSupportTicket}}>
         {children}
       </UserContext.Provider>
     )

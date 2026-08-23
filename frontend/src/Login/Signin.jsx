@@ -4,8 +4,10 @@ import useTokens from '../hocks/themeToken'
 import { dotUser } from '../context/UserContext'
 import VerifyAccunt from './verifyAccunt'
 import SwitchAccunt from './switchAccunt'
+import { useTranslation } from 'react-i18next'
 
 export default function Signin() {
+  const { t } = useTranslation()
 
 const [loading, setLoading] = useState(false)
 const {setAuthError, Formstep, setFormStep, AuthError, signin, userData, sossionsUser} = dotUser()
@@ -86,27 +88,27 @@ const inputStyle = {
         <div className="relative">
           <button
             onClick={() => navigate("/")}
-            className="inline-flex items-center gap-2 text-white/70 hover:text-white transition-colors text-sm"
+            className="inline-flex items-center gap-2 text-white/70 hover:text-white transition-colors text-sm rtl:flex-row-reverse"
           >
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
             </svg>
-            Back to Home
+            {t('auth.backToHome')}
           </button>
         </div>
 
         <div className="relative">
           <div className="font-display text-5xl font-bold text-white leading-tight mb-6">
-           Welcome Back
+           {t('auth.welcomeBack')}
           </div>
           <p className="text-white/65 text-base leading-relaxed max-w-xs">
-              Access your Sharia-compliant accounts and manage your finances with confidence.
+              {t('auth.accessMsg')}
           </p>
         </div>
 
         <div className="relative border-t border-white/20 pt-6">
           <p className="text-white/50 text-sm italic">
-            "And Allah has permitted trade and forbidden interest." — Al-Baqarah 2:275
+            {t('auth.quranQuote')}
           </p>
         </div>
       </div>
@@ -119,15 +121,15 @@ const inputStyle = {
             <h1
             style={{color: text.primary}}
             className="font-display text-3xl font-bold mb-2">
-              Sign In
+              {t('auth.signinTitle')}
             </h1>
             <p className="text-muted-foreground text-sm">
-              Don't have an account?
+              {t('auth.noAccount')}
               <Link
                 to="/register"
-                className="text-primary font-medium hover:underline"
+                className="text-primary font-medium hover:underline mx-1"
               >
-                Register now
+                {t('auth.registerBtn')}
               </Link>
             </p>
           </div>
@@ -140,12 +142,12 @@ const inputStyle = {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label style={{color: text.primary}} className="block text-sm font-medium mb-1.5">Email Address</label>
+              <label style={{color: text.primary}} className="block text-sm font-medium mb-1.5">{t('auth.emailLabel')}</label>
               <input style={inputStyle} type="email" name='email' required value={form.email} onChange={handleChange} placeholder="ahmed@example.tn" className={inputClass} />
             </div>
 
             <div>
-              <label style={{color: text.primary}} className="block text-sm font-medium text-foreground mb-1.5">Password</label>
+              <label style={{color: text.primary}} className="block text-sm font-medium text-foreground mb-1.5">{t('auth.passwordLabel')}</label>
               <input style={inputStyle} type="password" name='password' required value={form.password} onChange={handleChange} placeholder="••••••••" className={inputClass} />
             </div>
 
@@ -156,12 +158,12 @@ const inputStyle = {
                     onClick={() => setFormStep("switchAccunt")}
                     className="text-sm font-semibold text-lime-600 hover:text-lime-700 hover:underline"
                   >
-                    Switch Account
+                    {t('auth.switchAccount')}
                   </button>
                 ) : (
                   <div></div>
                 )}
-                <button type="button" className="text-sm text-primary hover:underline">Forgot password?</button>
+                <button type="button" className="text-sm text-primary hover:underline">{t('auth.forgotPassword')}</button>
               </div>
 
             <button
@@ -179,7 +181,7 @@ const inputStyle = {
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
               )}
-             {loading ? "Signing in..." : "Sign In"}
+             {loading ? t('auth.signingIn') : t('auth.loginBtn')}
             </button>
           </form>
         </div>

@@ -4,6 +4,7 @@ import useTokens from '../hocks/themeToken'
 import { dotUser } from '../context/UserContext'
 import axios from 'axios'
 import { jsx } from 'react/jsx-runtime'
+import { useTranslation } from 'react-i18next'
 
 function TimerCountdown({ onExpire }) {
   const [time, setTime] = useState(() => {
@@ -39,6 +40,7 @@ function TimerCountdown({ onExpire }) {
 }
 
 export default function VerifyAccunt() {
+  const { t } = useTranslation()
   const [otp, setOtp] = useState(['', '', '', '', '', ''])
   const [loading, setLoading] = useState(false)
   const {userData, setUserData, Formstep, AuthError, setAuthError, diviceID, setFormStep, verifyToken, token, setToken} = dotUser()
@@ -142,12 +144,12 @@ export default function VerifyAccunt() {
                     setUserData(null)
                     setAuthError(null)
                   }}
-                  className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-5"
+                  className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-5 rtl:flex-row-reverse"
                 >
                   <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
                   </svg>
-                  Back to registration
+                  {t('auth.back')}
                 </button>
 
                 {/* Email icon */}
@@ -158,10 +160,10 @@ export default function VerifyAccunt() {
                 </div>
 
                 <h1 className="font-display text-3xl font-bold text-foreground mb-2">
-                  Check Your Email
+                  {t('auth.verifyTitle')}
                 </h1>
                 <p className="text-muted-foreground text-sm leading-relaxed">
-                  We sent a 6-digit verification code to{' '}
+                  {t('auth.verifySubtitle')}{' '}
                   <span className="font-semibold text-foreground">{displayEmail}</span>
                 </p>
               </div>
@@ -179,7 +181,7 @@ export default function VerifyAccunt() {
               {/* OTP inputs */}
               <div className="mb-6">
                 <label className="block text-sm font-medium text-foreground mb-4">
-                  Enter 6-digit verification code
+                  {t('auth.requireOTPSub')}
                 </label>
                 <div className="flex gap-3" >
                   {otp.map((digit, i) => (
@@ -234,12 +236,11 @@ export default function VerifyAccunt() {
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
               )}
-             {loading ? ("Verification loading...."): "Verify & Activate Account"}
+             {loading ? t('auth.verifying') : t('auth.verifyBtn')}
             </button>
 
               {/* Resend */}
               <div className="text-center text-sm text-muted-foreground">
-                Didn&apos;t receive the code?{' '}
                 {resendCooldown > 0 ? (
                   <span className="text-primary font-medium">
                     Resend in s
@@ -249,7 +250,7 @@ export default function VerifyAccunt() {
                      type='submit'
                     className="text-primary font-medium hover:underline"
                   >
-                    Resend code
+                    {t('auth.resendCode')}
                   </button>
                 )}
               </div>
